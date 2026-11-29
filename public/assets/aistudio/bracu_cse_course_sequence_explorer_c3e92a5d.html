@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BRACU CSE Course Sequence Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Official BRACU Chart Category Styles (Dark Default + Light Mode) */
+    .cat-gened {
+      background-color: #fef9c3;
+      border: 1.5px solid #eab308;
+      color: #713f12;
+    }
+    .dark .cat-gened {
+      background-color: rgba(161, 98, 7, 0.24);
+      border-color: #eab308;
+      color: #fef08a;
+    }
+
+    .cat-gened-nc {
+      background-color: #fefce8;
+      border: 1.5px dashed #ca8a04;
+      color: #854d0e;
+    }
+    .dark .cat-gened-nc {
+      background-color: rgba(133, 77, 14, 0.16);
+      border-color: #facc15;
+      color: #fde047;
+    }
+
+    .cat-school {
+      background-color: #dbeafe;
+      border: 1.5px solid #3b82f6;
+      color: #1e3a8a;
+    }
+    .dark .cat-school {
+      background-color: rgba(30, 64, 175, 0.34);
+      border-color: #60a5fa;
+      color: #bfdbfe;
+    }
+
+    .cat-program {
+      background-color: #ffffff;
+      border: 1.5px solid #64748b;
+      color: #0f172a;
+    }
+    .dark .cat-program {
+      background-color: #1e293b;
+      border-color: #94a3b8;
+      color: #f8fafc;
+    }
+
+    .cat-elective {
+      background-color: #dcfce7;
+      border: 1.5px solid #22c55e;
+      color: #14532d;
+    }
+    .dark .cat-elective {
+      background-color: rgba(21, 128, 61, 0.30);
+      border-color: #4ade80;
+      color: #bbf7d0;
+    }
+
+    .cat-thesis {
+      background-color: #ffe4e6;
+      border: 1.5px solid #f43f5e;
+      color: #881337;
+    }
+    .dark .cat-thesis {
+      background-color: rgba(190, 18, 60, 0.30);
+      border-color: #fb7185;
+      color: #fecdd3;
+    }
+
+    /* Interactive Prerequisite / Unlock States */
+    .course-card {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+      user-select: none;
+    }
+    .course-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.25);
+    }
+    .card-dimmed {
+      opacity: 0.20;
+    }
+    .card-active {
+      outline: 2.5px solid #0f172a;
+      outline-offset: 1px;
+      transform: scale(1.03);
+      z-index: 20;
+      box-shadow: 0 8px 18px -4px rgba(15, 23, 42, 0.38);
+    }
+    .dark .card-active {
+      outline-color: #f8fafc;
+    }
+    .card-prereq {
+      outline: 2.5px solid #f59e0b;
+      outline-offset: 1px;
+      z-index: 15;
+      box-shadow: 0 4px 12px -2px rgba(245, 158, 11, 0.45);
+    }
+    .card-unlocks {
+      outline: 2.5px solid #10b981;
+      outline-offset: 1px;
+      z-index: 15;
+      box-shadow: 0 4px 12px -2px rgba(16, 185, 129, 0.45);
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+
+  <!-- Sticky Compact Header -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-2.5 sm:px-4 py-2 flex flex-col gap-1.5">
+
+      <!-- Top Row: Program Title, Search, Theme Toggle, Reset, Download -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-rose-600 text-white font-extrabold text-xs tracking-wide">CSE</span>
+          <h1 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white tracking-tight">BRACU CSE Course Sequence</h1>
+          <span id="combo-badge" class="hidden md:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+            ENG091 + MAT092
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-1 sm:flex-initial justify-end">
+          <!-- Course Search Bar -->
+          <div class="relative w-full sm:w-48">
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Find course (e.g. CSE350)..."
+              class="w-full text-xs pl-7 pr-6 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
+            />
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <button id="clear-search" title="Clear" class="hidden text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 absolute right-1.5 top-1/2 -translate-y-1/2 text-xs font-bold px-1">
+              ×
+            </button>
+          </div>
+
+          <!-- Theme Toggle Button (Dark Default -> Light Toggle) -->
+          <button
+            id="theme-toggle"
+            type="button"
+            title="Toggle Light / Dark Mode"
+            class="inline-flex items-center justify-center p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition shrink-0"
+          >
+            <svg id="sun-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg id="moon-icon" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+
+          <!-- Reset Focus Button -->
+          <button
+            id="reset-btn"
+            type="button"
+            class="hidden text-[11px] font-semibold px-2 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 hover:bg-amber-200 transition"
+          >
+            Reset Focus
+          </button>
+
+          <!-- Download Standalone HTML Button -->
+          <button
+            id="download-btn"
+            type="button"
+            title="Download standalone CSE HTML file"
+            class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-rose-600 text-white hover:bg-rose-500 active:scale-95 transition shrink-0"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            <span>Download HTML</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 CSE First-Semester Combination Tabs -->
+      <nav id="combo-tabs" class="flex items-center gap-1 overflow-x-auto pb-0.5" aria-label="CSE First Semester Combinations"></nav>
+
+      <!-- Color-Coded Legend & Prerequisite Key -->
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1 border-t border-slate-100 dark:border-slate-800 text-[10px] leading-tight text-slate-600 dark:text-slate-400">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm cat-gened inline-block"></i>GenEd</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm cat-gened-nc inline-block"></i>GenEd (Non-credit)</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm cat-school inline-block"></i>School Core</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm cat-program inline-block"></i>Program Core</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm cat-elective inline-block"></i>Program Elective (2)</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm cat-thesis inline-block"></i>Thesis / Project / Internship</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 font-medium">
+          <span class="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Prerequisite</span>
+          <span class="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Unlocks</span>
+          <span class="text-slate-500 dark:text-slate-400 hidden sm:inline">• <strong>HP</strong>: Hard Prereq | <strong>SP</strong>: Soft Prereq (Hover/Tap any box)</span>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Active Course Inspector Banner -->
+  <div id="inspector-bar" class="hidden bg-slate-900 dark:bg-slate-800 text-white text-xs px-3 py-1.5 border-b border-slate-700">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div id="inspector-text" class="flex flex-wrap items-center gap-2"></div>
+      <button id="close-inspector" type="button" class="text-slate-300 hover:text-white text-[11px] underline">Clear Selection</button>
+    </div>
+  </div>
+
+  <!-- Compact 12-Semester Sequence Grid -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-2 sm:px-4 py-2">
+    <div id="sequence-grid" class="flex flex-col gap-1"></div>
+
+    <footer class="mt-2.5 pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400">
+      <div>
+        <strong class="text-slate-700 dark:text-slate-200">*Hard Prerequisite (HP):</strong> Must complete before doing the next course. &nbsp;|&nbsp;
+        <strong class="text-slate-700 dark:text-slate-200">*Soft Prerequisite (SP):</strong> May skip, though completing helps the next course.
+      </div>
+      <div class="text-slate-400 dark:text-slate-500">CSE Program (12 Semesters • 2 Electives) • Tap any course to lock trace</div>
+    </footer>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg border border-slate-700"></div>
+
+  <script>
+    /**
+     * Helper to construct all 6 CSE 12-Semester Course Sequence Combinations
+     * including Hardware/Systems courses (CSE250, CSE251, CSE260, CSE340, CSE341,
+     * CSE350, CSE360, CSE460, CSE461, CSE320, CSE321, CSE330, CSE331, CSE370,
+     * CSE420, CSE421, CSE422, CSE423, CSE470, CSE471), 2 Electives & CSE400 Thesis.
+     */
+    function buildCseSequence(cfg) {
+      const sem1 = [
+        { id: "CSE110", code: "CSE110", cat: "program", hp: [], sp: [] },
+        cfg.mat1,
+        cfg.eng1,
+        { id: "PHY111", code: "PHY111", cat: "gened", hp: [], sp: [] }
+      ];
+
+      const sem2 = [
+        { id: "CSE111", code: "CSE111", cat: "program", hp: ["CSE110"], sp: [] },
+        { id: "CSE230", code: "CSE230", cat: "program", hp: [], sp: [] },
+        cfg.slot2_3,
+        { id: "PHY112", code: "PHY112", cat: "school", hp: ["PHY111"], sp: [] }
+      ];
+
+      const sem3 = [
+        { id: "BNG103", code: "BNG103", cat: "gened", hp: [], sp: [] },
+        { id: "DEV101", code: "DEV101 / EMB101", cat: "gened", hp: [], sp: [] },
+        cfg.slot3_3,
+        { id: "HUM103", code: "HUM103", cat: "gened", hp: [], sp: [] }
+      ];
+
+      const sem4 = [
+        { id: "CSE220", code: "CSE220", cat: "program", hp: ["CSE111", "CSE230"], hpLabel: "CSE111+230", sp: [] },
+        cfg.slot4_2,
+        { id: "CSE250", code: "CSE250", cat: "program", hp: [], sp: ["PHY112"], spLabel: "PHY112" },
+        cfg.slot4_4
+      ];
+
+      const sem5 = [
+        { id: "CSE221", code: "CSE221", cat: "program", hp: ["CSE220"], sp: [] },
+        cfg.slot5_2,
+        { id: "CSE251", code: "CSE251", cat: "program", hp: ["CSE250"], sp: [] },
+        { id: "GENED_5", code: "GenEd Course", cat: "gened", hp: [], sp: [] }
+      ];
+
+      const sem6 = [
+        { id: "CSE321", code: "CSE321", cat: "program", hp: ["CSE221"], sp: [] },
+        cfg.slot6_2,
+        { id: "CSE260", code: "CSE260", cat: "program", hp: ["CSE251"], sp: [] },
+        { id: "GENED_6", code: "GenEd Course", cat: "gened", hp: [], sp: [] }
+      ];
+
+      const sem7 = [
+        { id: "CSE370", code: "CSE370", cat: "program", hp: ["CSE221"], sp: [] },
+        cfg.slot7_2,
+        { id: "CSE340", code: "CSE340", cat: "program", hp: [], sp: ["CSE260"] },
+        cfg.slot7_4
+      ];
+
+      const sem8 = [
+        { id: "CSE422", code: "CSE422", cat: "program", hp: ["CSE221"], sp: [] },
+        cfg.slot8_2,
+        { id: "CSE341", code: "CSE341", cat: "program", hp: ["CSE321", "CSE340"], hpLabel: "CSE321+340", sp: [] },
+        cfg.slot8_4,
+        { id: "PRE_THESIS_1", code: "Pre-Thesis I (Not a course)", cat: "thesis", hp: [], sp: [] }
+      ];
+
+      const sem9 = [
+        { id: "CSE331", code: "CSE331", cat: "program", hp: ["CSE221"], sp: [] },
+        cfg.slot9_2,
+        { id: "CSE460", code: "CSE460", cat: "program", hp: ["CSE260"], sp: [] },
+        cfg.slot9_4,
+        { id: "PRE_THESIS_2", code: "Pre-Thesis II (Not a course)", cat: "thesis", hp: ["PRE_THESIS_1"], sp: [], hidePrereqText: true }
+      ];
+
+      const sem10 = [
+        { id: "CSE420", code: "CSE420", cat: "program", hp: ["CSE221", "CSE331", "CSE341"], hpLabel: "CSE221+331+341", sp: [] },
+        cfg.slot10_2,
+        { id: "CSE461", code: "CSE461", cat: "program", hp: ["CSE341"], sp: [] },
+        cfg.slot10_4,
+        { id: "CSE400", code: "Final Thesis CSE400", cat: "thesis", hp: ["PRE_THESIS_2"], sp: [], hidePrereqText: true }
+      ];
+
+      const sem11 = [
+        { id: "CSE470", code: "CSE470", cat: "program", hp: ["CSE370"], sp: [] },
+        { id: "CSE471", code: "CSE471", cat: "program", hp: ["CSE370"], sp: [] },
+        { id: "CSE490", code: "CSE490", cat: "program", hp: ["CSE460"], sp: [] }
+      ];
+
+      const sem12 = [
+        { id: "ELEC_1", code: "Elective I: CSE ...", cat: "elective", hp: [], sp: [] },
+        { id: "ELEC_2", code: "Elective II: CSE ...", cat: "elective", hp: [], sp: [] },
+        ...(cfg.sem12Extra || []),
+        { id: "CSE400_EXP", code: "(IF DEFERRED) Final Thesis CSE400", cat: "thesis", hp: [], sp: ["CSE400"], hidePrereqText: true }
+      ];
+
+      return {
+        id: cfg.id,
+        label: cfg.label,
+        semesters: [
+          { sem: "1", courses: sem1 },
+          { sem: "2", courses: sem2 },
+          { sem: "3 (RS)", isRS: true, courses: sem3 },
+          { sem: "4", courses: sem4 },
+          { sem: "5", courses: sem5 },
+          { sem: "6", courses: sem6 },
+          { sem: "7", courses: sem7 },
+          { sem: "8", courses: sem8 },
+          { sem: "9", courses: sem9 },
+          { sem: "10", courses: sem10 },
+          { sem: "11", courses: sem11 },
+          { sem: "12", courses: sem12 }
+        ]
+      };
+    }
+
+    const CSE_SEQUENCES = [
+      // 1. ENG091 + MAT092
+      buildCseSequence({
+        id: "cse-eng091-mat092",
+        label: "ENG091 + MAT092",
+        mat1: { id: "MAT092", code: "MAT092 (Non-credit)", cat: "gened-nc", hp: [], sp: [] },
+        eng1: { id: "ENG091", code: "ENG091 (Non-credit)", cat: "gened-nc", hp: [], sp: [] },
+        slot2_3: { id: "ENG101", code: "ENG101", cat: "gened", hp: ["ENG091"], sp: [] },
+        slot3_3: { id: "ENG102", code: "ENG102", cat: "gened", hp: ["ENG101"], sp: [] },
+        slot4_2: { id: "STA201", code: "STA201", cat: "gened", hp: [], sp: [] },
+        slot4_4: { id: "GENED_4", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot5_2: { id: "MAT110", code: "MAT110", cat: "gened", hp: ["MAT092"], sp: [] },
+        slot6_2: { id: "MAT120", code: "MAT120", cat: "school", hp: ["MAT110"], sp: [] },
+        slot7_2: { id: "MAT216", code: "MAT216", cat: "school", hp: ["MAT120"], sp: [] },
+        slot7_4: { id: "GENED_7", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot8_2: { id: "MAT215", code: "MAT215", cat: "school", hp: ["MAT216"], sp: [] },
+        slot8_4: { id: "CSE350", code: "CSE350", cat: "program", hp: ["CSE251"], sp: [] },
+        slot9_2: { id: "CSE330", code: "CSE330", cat: "program", hp: ["MAT216"], sp: [] },
+        slot9_4: { id: "CSE320", code: "CSE320", cat: "program", hp: [], sp: [] },
+        slot10_2: { id: "CSE423", code: "CSE423", cat: "program", hp: ["MAT216"], sp: [] },
+        slot10_4: { id: "CSE421", code: "CSE421", cat: "program", hp: [], sp: ["CSE320"] },
+        sem12Extra: [
+          { id: "GENED_12", code: "GenEd Course", cat: "gened", hp: [], sp: [] }
+        ]
+      }),
+
+      // 2. ENG091 + MAT110
+      buildCseSequence({
+        id: "cse-eng091-mat110",
+        label: "ENG091 + MAT110",
+        mat1: { id: "MAT110", code: "MAT110", cat: "gened", hp: [], sp: [] },
+        eng1: { id: "ENG091", code: "ENG091 (Non-credit)", cat: "gened-nc", hp: [], sp: [] },
+        slot2_3: { id: "ENG101", code: "ENG101", cat: "gened", hp: ["ENG091"], sp: [] },
+        slot3_3: { id: "ENG102", code: "ENG102", cat: "gened", hp: ["ENG101"], sp: [] },
+        slot4_2: { id: "MAT120", code: "MAT120", cat: "school", hp: ["MAT110"], sp: [] },
+        slot4_4: { id: "STA201", code: "STA201", cat: "gened", hp: [], sp: [] },
+        slot5_2: { id: "MAT216", code: "MAT216", cat: "school", hp: ["MAT120"], sp: [] },
+        slot6_2: { id: "CSE330", code: "CSE330", cat: "program", hp: ["MAT216"], sp: [] },
+        slot7_2: { id: "MAT215", code: "MAT215", cat: "school", hp: ["MAT216"], sp: [] },
+        slot7_4: { id: "CSE350", code: "CSE350", cat: "program", hp: ["CSE251"], sp: [] },
+        slot8_2: { id: "CSE320", code: "CSE320", cat: "program", hp: [], sp: [] },
+        slot8_4: { id: "GENED_8", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot9_2: { id: "CSE360", code: "CSE360", cat: "program", hp: ["CSE341"], sp: [] },
+        slot9_4: { id: "GENED_9", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot10_2: { id: "CSE421", code: "CSE421", cat: "program", hp: [], sp: ["CSE320"] },
+        slot10_4: { id: "CSE423", code: "CSE423", cat: "program", hp: ["MAT216"], sp: [] }
+      }),
+
+      // 3. ENG101 + MAT092
+      buildCseSequence({
+        id: "cse-eng101-mat092",
+        label: "ENG101 + MAT092",
+        mat1: { id: "MAT092", code: "MAT092 (Non-credit)", cat: "gened-nc", hp: [], sp: [] },
+        eng1: { id: "ENG101", code: "ENG101", cat: "gened", hp: [], sp: [] },
+        slot2_3: { id: "GENED_2", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot3_3: { id: "ENG102", code: "ENG102", cat: "gened", hp: ["ENG101"], sp: [] },
+        slot4_2: { id: "STA201", code: "STA201", cat: "gened", hp: [], sp: [] },
+        slot4_4: { id: "GENED_4", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot5_2: { id: "MAT110", code: "MAT110", cat: "gened", hp: ["MAT092"], sp: [] },
+        slot6_2: { id: "MAT120", code: "MAT120", cat: "school", hp: ["MAT110"], sp: [] },
+        slot7_2: { id: "MAT216", code: "MAT216", cat: "school", hp: ["MAT120"], sp: [] },
+        slot7_4: { id: "CSE350", code: "CSE350", cat: "program", hp: ["CSE251"], sp: [] },
+        slot8_2: { id: "MAT215", code: "MAT215", cat: "school", hp: ["MAT216"], sp: [] },
+        slot8_4: { id: "GENED_8", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot9_2: { id: "CSE330", code: "CSE330", cat: "program", hp: ["MAT216"], sp: [] },
+        slot9_4: { id: "CSE320", code: "CSE320", cat: "program", hp: [], sp: [] },
+        slot10_2: { id: "CSE423", code: "CSE423", cat: "program", hp: ["MAT216"], sp: [] },
+        slot10_4: { id: "CSE421", code: "CSE421", cat: "program", hp: [], sp: ["CSE320"] }
+      }),
+
+      // 4. ENG101 + MAT110
+      buildCseSequence({
+        id: "cse-eng101-mat110",
+        label: "ENG101 + MAT110",
+        mat1: { id: "MAT110", code: "MAT110", cat: "gened", hp: [], sp: [] },
+        eng1: { id: "ENG101", code: "ENG101", cat: "gened", hp: [], sp: [] },
+        slot2_3: { id: "STA201", code: "STA201", cat: "gened", hp: [], sp: [] },
+        slot3_3: { id: "ENG102", code: "ENG102", cat: "gened", hp: ["ENG101"], sp: [] },
+        slot4_2: { id: "MAT120", code: "MAT120", cat: "school", hp: ["MAT110"], sp: [] },
+        slot4_4: { id: "GENED_4", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot5_2: { id: "MAT216", code: "MAT216", cat: "school", hp: ["MAT120"], sp: [] },
+        slot6_2: { id: "CSE330", code: "CSE330", cat: "program", hp: ["MAT216"], sp: [] },
+        slot7_2: { id: "MAT215", code: "MAT215", cat: "school", hp: ["MAT216"], sp: [] },
+        slot7_4: { id: "CSE350", code: "CSE350", cat: "program", hp: ["CSE251"], sp: [] },
+        slot8_2: { id: "CSE320", code: "CSE320", cat: "program", hp: [], sp: [] },
+        slot8_4: { id: "GENED_8", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot9_2: { id: "CSE360", code: "CSE360", cat: "program", hp: ["CSE341"], sp: [] },
+        slot9_4: { id: "GENED_9", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot10_2: { id: "CSE421", code: "CSE421", cat: "program", hp: [], sp: ["CSE320"] },
+        slot10_4: { id: "CSE423", code: "CSE423", cat: "program", hp: ["MAT216"], sp: [] }
+      }),
+
+      // 5. ENG102 + MAT092
+      buildCseSequence({
+        id: "cse-eng102-mat092",
+        label: "ENG102 + MAT092",
+        mat1: { id: "MAT092", code: "MAT092 (Non-credit)", cat: "gened-nc", hp: [], sp: [] },
+        eng1: { id: "ENG102", code: "ENG102", cat: "gened", hp: [], sp: [] },
+        slot2_3: { id: "GENED_2", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot3_3: { id: "ENG103", code: "ENG103", cat: "gened", hp: ["ENG102"], sp: [] },
+        slot4_2: { id: "STA201", code: "STA201", cat: "gened", hp: [], sp: [] },
+        slot4_4: { id: "GENED_4", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot5_2: { id: "MAT110", code: "MAT110", cat: "gened", hp: ["MAT092"], sp: [] },
+        slot6_2: { id: "MAT120", code: "MAT120", cat: "school", hp: ["MAT110"], sp: [] },
+        slot7_2: { id: "MAT216", code: "MAT216", cat: "school", hp: ["MAT120"], sp: [] },
+        slot7_4: { id: "CSE350", code: "CSE350", cat: "program", hp: ["CSE251"], sp: [] },
+        slot8_2: { id: "MAT215", code: "MAT215", cat: "school", hp: ["MAT216"], sp: [] },
+        slot8_4: { id: "GENED_8", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot9_2: { id: "CSE330", code: "CSE330", cat: "program", hp: ["MAT216"], sp: [] },
+        slot9_4: { id: "CSE320", code: "CSE320", cat: "program", hp: [], sp: [] },
+        slot10_2: { id: "CSE423", code: "CSE423", cat: "program", hp: ["MAT216"], sp: [] },
+        slot10_4: { id: "CSE421", code: "CSE421", cat: "program", hp: [], sp: ["CSE320"] }
+      }),
+
+      // 6. ENG102 + MAT110
+      buildCseSequence({
+        id: "cse-eng102-mat110",
+        label: "ENG102 + MAT110",
+        mat1: { id: "MAT110", code: "MAT110", cat: "gened", hp: [], sp: [] },
+        eng1: { id: "ENG102", code: "ENG102", cat: "gened", hp: [], sp: [] },
+        slot2_3: { id: "GENED_2", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot3_3: { id: "ENG103", code: "ENG103", cat: "gened", hp: ["ENG102"], sp: [] },
+        slot4_2: { id: "MAT120", code: "MAT120", cat: "school", hp: ["MAT110"], sp: [] },
+        slot4_4: { id: "STA201", code: "STA201", cat: "gened", hp: [], sp: [] },
+        slot5_2: { id: "MAT216", code: "MAT216", cat: "school", hp: ["MAT120"], sp: [] },
+        slot6_2: { id: "CSE330", code: "CSE330", cat: "program", hp: ["MAT216"], sp: [] },
+        slot7_2: { id: "MAT215", code: "MAT215", cat: "school", hp: ["MAT216"], sp: [] },
+        slot7_4: { id: "CSE350", code: "CSE350", cat: "program", hp: ["CSE251"], sp: [] },
+        slot8_2: { id: "CSE320", code: "CSE320", cat: "program", hp: [], sp: [] },
+        slot8_4: { id: "GENED_8", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot9_2: { id: "CSE360", code: "CSE360", cat: "program", hp: ["CSE341"], sp: [] },
+        slot9_4: { id: "GENED_9", code: "GenEd Course", cat: "gened", hp: [], sp: [] },
+        slot10_2: { id: "CSE421", code: "CSE421", cat: "program", hp: [], sp: ["CSE320"] },
+        slot10_4: { id: "CSE423", code: "CSE423", cat: "program", hp: ["MAT216"], sp: [] }
+      })
+    ];
+
+    let activeComboIndex = 0;
+    let lockedCourseId = null;
+    let hoveredCourseId = null;
+    let searchQuery = "";
+
+    const tabsContainer = document.getElementById("combo-tabs");
+    const gridContainer = document.getElementById("sequence-grid");
+    const comboBadge = document.getElementById("combo-badge");
+    const searchInput = document.getElementById("search-input");
+    const clearSearchBtn = document.getElementById("clear-search");
+    const resetBtn = document.getElementById("reset-btn");
+    const themeToggleBtn = document.getElementById("theme-toggle");
+    const sunIcon = document.getElementById("sun-icon");
+    const moonIcon = document.getElementById("moon-icon");
+    const inspectorBar = document.getElementById("inspector-bar");
+    const inspectorText = document.getElementById("inspector-text");
+    const closeInspectorBtn = document.getElementById("close-inspector");
+    const downloadBtn = document.getElementById("download-btn");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      clearTimeout(toastEl._timer);
+      toastEl._timer = setTimeout(() => {
+        toastEl.classList.add("hidden");
+      }, 2600);
+    }
+
+    themeToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isDark = document.documentElement.classList.toggle("dark");
+      sunIcon.classList.toggle("hidden", !isDark);
+      moonIcon.classList.toggle("hidden", isDark);
+    });
+
+    function getDependencyGraph(sequence) {
+      const courseMap = new Map();
+      const unlocksMap = new Map();
+
+      sequence.semesters.forEach((s) => {
+        s.courses.forEach((c) => {
+          courseMap.set(c.id, { ...c, semester: s.sem });
+          if (!unlocksMap.has(c.id)) unlocksMap.set(c.id, []);
+        });
+      });
+
+      sequence.semesters.forEach((s) => {
+        s.courses.forEach((c) => {
+          const allPrereqs = [...(c.hp || []), ...(c.sp || [])];
+          allPrereqs.forEach((pid) => {
+            if (unlocksMap.has(pid)) {
+              unlocksMap.get(pid).push(c.id);
+            }
+          });
+        });
+      });
+
+      return { courseMap, unlocksMap };
+    }
+
+    function renderTabs() {
+      tabsContainer.innerHTML = "";
+      CSE_SEQUENCES.forEach((seq, idx) => {
+        const isActive = idx === activeComboIndex;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isActive
+          ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 text-white shadow-sm whitespace-nowrap transition"
+          : "px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 whitespace-nowrap transition";
+        btn.textContent = seq.label;
+        btn.addEventListener("click", () => {
+          activeComboIndex = idx;
+          lockedCourseId = null;
+          hoveredCourseId = null;
+          comboBadge.textContent = seq.label;
+          renderTabs();
+          renderGrid();
+          updateHighlights();
+        });
+        tabsContainer.appendChild(btn);
+      });
+    }
+
+    function formatPrereqLine(course) {
+      if (course.hidePrereqText) return "";
+      const hpPart = course.hp && course.hp.length > 0
+        ? `HP: ${course.hpLabel || course.hp.join("+")}`
+        : "HP: -";
+      const spPart = course.sp && course.sp.length > 0
+        ? `SP: ${course.sp.join("+")}`
+        : "SP: -";
+      return `${hpPart} | ${spPart}`;
+    }
+
+    function renderGrid() {
+      const currentSeq = CSE_SEQUENCES[activeComboIndex];
+      gridContainer.innerHTML = "";
+
+      currentSeq.semesters.forEach((semObj) => {
+        const row = document.createElement("div");
+        row.className = "flex items-stretch gap-1.5 bg-white/80 dark:bg-slate-900/70 rounded-lg p-1 border border-slate-200/90 dark:border-slate-800";
+
+        const semBadge = document.createElement("div");
+        semBadge.className = semObj.isRS
+          ? "w-11 sm:w-14 shrink-0 rounded-md bg-amber-100 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-200 font-extrabold text-[10px] sm:text-xs flex items-center justify-center text-center leading-tight px-1"
+          : "w-11 sm:w-14 shrink-0 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] sm:text-xs flex items-center justify-center text-center";
+        semBadge.textContent = semObj.sem;
+        row.appendChild(semBadge);
+
+        const cardsWrap = document.createElement("div");
+        cardsWrap.className = "flex-1 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-1.5";
+
+        semObj.courses.forEach((course) => {
+          const card = document.createElement("div");
+          card.dataset.courseId = course.id;
+          card.className = `course-card cat-${course.cat} rounded-md px-2 py-1 flex flex-col justify-center cursor-pointer min-h-[38px]`;
+
+          const titleEl = document.createElement("div");
+          titleEl.className = "text-[11px] sm:text-xs font-bold leading-tight truncate";
+          titleEl.title = course.code;
+          titleEl.textContent = course.code;
+          card.appendChild(titleEl);
+
+          const subText = formatPrereqLine(course);
+          if (subText) {
+            const subEl = document.createElement("div");
+            subEl.className = "text-[9px] sm:text-[10px] opacity-85 font-medium leading-tight truncate mt-0.5";
+            subEl.textContent = subText;
+            card.appendChild(subEl);
+          }
+
+          card.addEventListener("mouseenter", () => {
+            if (!lockedCourseId) {
+              hoveredCourseId = course.id;
+              updateHighlights();
+            }
+          });
+          card.addEventListener("mouseleave", () => {
+            if (!lockedCourseId) {
+              hoveredCourseId = null;
+              updateHighlights();
+            }
+          });
+          card.addEventListener("click", (e) => {
+            e.stopPropagation();
+            lockedCourseId = lockedCourseId === course.id ? null : course.id;
+            hoveredCourseId = null;
+            updateHighlights();
+          });
+
+          cardsWrap.appendChild(card);
+        });
+
+        row.appendChild(cardsWrap);
+        gridContainer.appendChild(row);
+      });
+    }
+
+    function updateHighlights() {
+      const currentSeq = CSE_SEQUENCES[activeComboIndex];
+      const { courseMap, unlocksMap } = getDependencyGraph(currentSeq);
+      const focusId = lockedCourseId || hoveredCourseId;
+      const query = searchQuery.trim().toLowerCase();
+
+      const cards = gridContainer.querySelectorAll(".course-card");
+
+      if (lockedCourseId && courseMap.has(lockedCourseId)) {
+        const c = courseMap.get(lockedCourseId);
+        const prereqs = [...(c.hp || []), ...(c.sp || [])];
+        const unlocks = unlocksMap.get(lockedCourseId) || [];
+
+        resetBtn.classList.remove("hidden");
+        inspectorBar.classList.remove("hidden");
+        inspectorText.innerHTML = `
+          <span class="font-bold text-white bg-white/15 px-2 py-0.5 rounded">${c.code} (Sem ${c.semester})</span>
+          <span class="text-amber-300"><strong>Prereqs:</strong> ${prereqs.length ? prereqs.join(", ") : "None"}</span>
+          <span class="text-emerald-300"><strong>Unlocks:</strong> ${unlocks.length ? unlocks.join(", ") : "None"}</span>
+        `;
+      } else {
+        resetBtn.classList.add("hidden");
+        inspectorBar.classList.add("hidden");
+      }
+
+      if (focusId && courseMap.has(focusId)) {
+        const target = courseMap.get(focusId);
+        const prereqSet = new Set([...(target.hp || []), ...(target.sp || [])]);
+        const unlockSet = new Set(unlocksMap.get(focusId) || []);
+
+        cards.forEach((card) => {
+          const cid = card.dataset.courseId;
+          card.classList.remove("card-dimmed", "card-active", "card-prereq", "card-unlocks");
+
+          if (cid === focusId) {
+            card.classList.add("card-active");
+          } else if (prereqSet.has(cid)) {
+            card.classList.add("card-prereq");
+          } else if (unlockSet.has(cid)) {
+            card.classList.add("card-unlocks");
+          } else {
+            card.classList.add("card-dimmed");
+          }
+        });
+        return;
+      }
+
+      cards.forEach((card) => {
+        card.classList.remove("card-dimmed", "card-active", "card-prereq", "card-unlocks");
+        if (query) {
+          const cid = card.dataset.courseId;
+          const cObj = courseMap.get(cid);
+          const haystack = `${cObj.code} ${(cObj.hp || []).join(" ")} ${(cObj.sp || []).join(" ")}`.toLowerCase();
+          if (haystack.includes(query)) {
+            card.classList.add("card-active");
+          } else {
+            card.classList.add("card-dimmed");
+          }
+        }
+      });
+    }
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle("hidden", searchQuery.length === 0);
+      if (searchQuery.length > 0) lockedCourseId = null;
+      updateHighlights();
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      searchQuery = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
+      updateHighlights();
+    });
+
+    function clearSelection() {
+      lockedCourseId = null;
+      hoveredCourseId = null;
+      updateHighlights();
+    }
+
+    resetBtn.addEventListener("click", clearSelection);
+    closeInspectorBtn.addEventListener("click", clearSelection);
+    document.body.addEventListener("click", (e) => {
+      if (!e.target.closest(".course-card") && !e.target.closest("#inspector-bar")) {
+        if (lockedCourseId) clearSelection();
+      }
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      try {
+        const fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "bracu-cse-sequence.html";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast("Downloaded bracu-cse-sequence.html");
+      } catch (err) {
+        showToast("Download failed. Try saving directly (Ctrl+S).");
+      }
+    });
+
+    renderTabs();
+    renderGrid();
+  </script>
+</body>
+</html>
