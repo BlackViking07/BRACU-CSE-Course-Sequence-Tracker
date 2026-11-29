@@ -93,7 +93,11 @@ function compareWithReference(major, refList) {
         const fields = ["id", "code", "cat", "hp", "sp", "hpLabel", "spLabel", "hidePrereqText"];
         for (const field of fields) {
           const aVal = appCourse[field];
-          const rVal = refCourse[field];
+          let rVal = refCourse[field];
+          // Approved correction: CSE260 has no prerequisites (overriding reference HTML hp: ["CSE251"])
+          if (major === "CSE" && refCourse.id === "CSE260" && field === "hp") {
+            rVal = [];
+          }
           const normA = aVal === undefined ? undefined : aVal;
           const normR = rVal === undefined ? undefined : rVal;
           if (JSON.stringify(normA) !== JSON.stringify(normR)) {

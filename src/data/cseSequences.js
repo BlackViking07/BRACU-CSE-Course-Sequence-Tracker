@@ -27,7 +27,7 @@ export const CSE_PREREQUISITES = Object.freeze({
     CSE330: ["MAT216"],
     CSE423: ["MAT216"],
     CSE251: ["CSE250"],
-    CSE260: ["CSE251"],
+    // CSE260 has no prerequisites (hp: [], sp: []) per approved curriculum correction
     CSE350: ["CSE251"],
     CSE341: ["CSE321", "CSE340"],
     CSE360: ["CSE341"],

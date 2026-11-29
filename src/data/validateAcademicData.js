@@ -194,6 +194,16 @@ export function validateSingleSequence(seq) {
     );
   }
 
+  // 6. CSE260 direct-availability invariant (no HP or SP prerequisites)
+  const cse260 = seq.courseMap?.CSE260;
+  if (!cse260) {
+    errors.push(`Expected CSE260 to exist in ${seq.key}.`);
+  } else if (cse260.hp.length > 0 || cse260.sp.length > 0) {
+    errors.push(
+      `CSE260 must have empty hp[] and sp[] in ${seq.key}, found hp=${JSON.stringify(cse260.hp)} sp=${JSON.stringify(cse260.sp)}.`,
+    );
+  }
+
   return {
     key: seq.key,
     major: seq.major,
