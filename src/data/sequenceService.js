@@ -89,6 +89,8 @@ export function getCourseSequence(major, placementCombination) {
         code: meta.code,
         cat: meta.cat,
         credits: meta.credits ?? null,
+        creditVerified: meta.creditVerified ?? false,
+        creditSource: meta.creditSource ?? "reference_unspecified",
         editable: !!meta.editable,
         excludeFromTotal: !!meta.excludeFromTotal,
         isMilestone: !!meta.isMilestone,

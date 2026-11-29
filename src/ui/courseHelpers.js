@@ -415,3 +415,103 @@ export function matchesSearchQuery(course, query, configState) {
     spText.includes(q)
   );
 }
+
+/**
+ * Computes sequence-scoped total courses and total credits using retained provenance.
+ * Excludes non-course milestones (Pre-Thesis I/II) and optional deferred slots,
+ * deduplicates by course.id, and never invents missing credit metadata.
+ */
+export function computeSequenceCreditSummary(sequence) {
+  if (!sequence || !Array.isArray(sequence.semesters)) {
+    return {
+      totalCourses: 0,
+      totalCredits: null,
+      status: "unavailable",
+      displayLabel: "Credit data unavailable",
+      compactLabel: "Credit data unavailable",
+      subNote: "No sequence selected",
+      verifiedCount: 0,
+      unverifiedCount: 0,
+      missingCount: 0,
+    };
+  }
+
+  const seenIds = new Set();
+  let totalCourses = 0;
+  let totalCredits = 0;
+  let positiveNumericCount = 0;
+  let verifiedCount = 0;
+  let unverifiedNumericCount = 0;
+  let missingCount = 0;
+
+  for (const semEntry of sequence.semesters) {
+    for (const course of semEntry.courses || []) {
+      if (!course || seenIds.has(course.id)) continue;
+      seenIds.add(course.id);
+
+      if (course.isOptionalDeferred || course.isMilestone) continue;
+
+      totalCourses += 1;
+
+      if (typeof course.credits === "number" && Number.isFinite(course.credits)) {
+        totalCredits += course.credits;
+        if (course.credits > 0) {
+          positiveNumericCount += 1;
+          if (course.creditVerified === true) {
+            verifiedCount += 1;
+          } else {
+            unverifiedNumericCount += 1;
+          }
+        } else if (course.creditVerified === true) {
+          verifiedCount += 1;
+        }
+      } else {
+        missingCount += 1;
+      }
+    }
+  }
+
+  if (positiveNumericCount === 0) {
+    return {
+      totalCourses,
+      totalCredits: null,
+      status: "unavailable",
+      displayLabel: "Credit data unavailable",
+      compactLabel: "Credit data unavailable",
+      subNote: "Official numeric credits are not specified in reference curriculum data",
+      verifiedCount,
+      unverifiedCount: unverifiedNumericCount,
+      missingCount,
+    };
+  }
+
+  if (missingCount > 0 || unverifiedNumericCount > 0) {
+    const qualifier = missingCount > 0 ? "Incomplete / Est." : "Unverified";
+    return {
+      totalCourses,
+      totalCredits,
+      status: "unverified",
+      displayLabel: `${totalCredits} Credits (${qualifier})`,
+      compactLabel: `${totalCredits} Credits (${qualifier})`,
+      subNote:
+        missingCount > 0
+          ? `${missingCount} course(s) missing verified numeric credits`
+          : "Based on unverified legacy credit metadata",
+      verifiedCount,
+      unverifiedCount: unverifiedNumericCount,
+      missingCount,
+    };
+  }
+
+  return {
+    totalCourses,
+    totalCredits,
+    status: "verified",
+    displayLabel: `${totalCredits} Credits`,
+    compactLabel: `${totalCredits} Credits`,
+    subNote: "Verified curriculum credits",
+    verifiedCount,
+    unverifiedCount: 0,
+    missingCount: 0,
+  };
+}

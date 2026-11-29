@@ -10,6 +10,7 @@ import {
   toggleCourseCompletion,
 } from "./courseHelpers.js";
 import { drawRoadmapConnectors } from "./roadmapLines.js";
+import { createNotificationManager } from "./notifications.js";
 import {
   getConfigState,
   hasValidProfile,
@@ -54,24 +55,21 @@ const uiState = {
   },
 };
 
-let toastTimer = null;
+let notificationManager = null;
+function getNotificationManager() {
+  if (!notificationManager) {
+    notificationManager = createNotificationManager({
+      containerEl:
+        typeof document !== "undefined"
+          ? document.getElementById("appToast")
+          : null,
+    });
+  }
+  return notificationManager;
+}
+
 function showToast(message, tone = "info") {
-  const el = document.getElementById("appToast");
-  if (!el) return;
-
-  el.textContent = message;
-  el.className =
-    "fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-md border text-xs sm:text-sm font-medium shadow-lg transition-all duration-200 max-w-[92vw] text-center pointer-events-none opacity-100 translate-y-0 " +
-    (tone === "error"
-      ? "bg-rose-950 text-rose-50 border-rose-700"
-      : tone === "warn"
-        ? "bg-amber-950 text-amber-50 border-amber-700"
-        : "bg-[#0f2447] text-white border-blue-800 dark:bg-slate-800 dark:border-slate-700");
-
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    el.classList.add("opacity-0", "translate-y-2");
-  }, 3400);
+  getNotificationManager().notify(message, tone);
 }
 
 function applyTheme() {

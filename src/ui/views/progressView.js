@@ -1,5 +1,6 @@
 import { icon } from "../icons.js";
 import {
+  computeSequenceCreditSummary,
   computeSequenceMetrics,
   getCourseDisplayCode,
   isCourseDone,
@@ -15,13 +16,27 @@ function escapeHtml(str) {
 
 export function renderProgressView({ sequence, configState }) {
   const metrics = computeSequenceMetrics(sequence, configState);
+  const creditSummary = computeSequenceCreditSummary(sequence);
 
   const summaryCardsHtml = `
     <section aria-label="Overall Progress Summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
-        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Courses</div>
-        <div class="mt-1.5 text-2xl font-mono font-bold tabular-nums text-slate-900 dark:text-white">${metrics.totalTrackable}</div>
-        <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">Verified in ${escapeHtml(sequence.major)} (${escapeHtml(sequence.label)})</div>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4" title="${escapeHtml(creditSummary.subNote)}">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total</div>
+        <div class="mt-1.5 text-xl sm:text-2xl font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+          ${metrics.totalTrackable} Courses
+        </div>
+        <div class="mt-0.5 text-xs font-medium tabular-nums ${
+          creditSummary.status === "verified"
+            ? "font-mono font-semibold text-slate-700 dark:text-slate-200"
+            : creditSummary.status === "unverified"
+              ? "text-amber-700 dark:text-amber-400"
+              : "text-slate-500 dark:text-slate-400"
+        }">
+          ${escapeHtml(creditSummary.displayLabel)}
+        </div>
+        <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+          ${escapeHtml(sequence.major)} (${escapeHtml(sequence.label)})
+        </div>
       </div>
 
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4">

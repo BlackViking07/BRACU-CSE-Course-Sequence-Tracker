@@ -5,6 +5,7 @@ import {
 } from "../../data/constants.js";
 import { icon } from "../icons.js";
 import {
+  computeSequenceCreditSummary,
   computeSequenceMetrics,
   explainCourseEligibility,
   formatCreditsLabel,
@@ -462,6 +463,7 @@ export function renderRoadmapView({
   uiState,
 }) {
   const metrics = computeSequenceMetrics(sequence, configState);
+  const creditSummary = computeSequenceCreditSummary(sequence);
   const {
     selectedCourseId,
     hoveredCourseId,
@@ -509,9 +511,17 @@ export function renderRoadmapView({
       </div>
 
       <div class="flex flex-wrap items-center gap-3.5 sm:gap-5 text-xs">
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5" title="${escapeHtml(creditSummary.subNote)}">
           <span class="text-slate-500 dark:text-slate-400">Total</span>
-          <span class="font-mono font-bold tabular-nums text-slate-900 dark:text-white">${metrics.totalTrackable}</span>
+          <span class="font-mono font-bold tabular-nums text-slate-900 dark:text-white">${metrics.totalTrackable} Courses</span>
+          <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+          <span class="font-medium tabular-nums ${
+            creditSummary.status === "verified"
+              ? "font-mono font-bold text-slate-900 dark:text-white"
+              : creditSummary.status === "unverified"
+                ? "text-amber-700 dark:text-amber-400"
+                : "text-slate-500 dark:text-slate-400"
+          }">${escapeHtml(creditSummary.compactLabel)}</span>
         </div>
         <div class="flex items-center gap-1.5">
           <span class="text-slate-500 dark:text-slate-400">Completed</span>
