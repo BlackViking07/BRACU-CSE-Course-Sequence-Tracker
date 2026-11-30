@@ -56,16 +56,19 @@ export function drawRoadmapConnectors({
   const canvasRect = canvas.getBoundingClientRect();
   if (canvasRect.width === 0) return;
 
+  const scaleX = width > 0 ? canvasRect.width / width : 1;
+  const scaleY = height > 0 ? canvasRect.height / height : 1;
+
   const nodeRects = new Map();
   canvas.querySelectorAll("[data-course-card]").forEach((el) => {
     const r = el.getBoundingClientRect();
     nodeRects.set(el.dataset.courseCard, {
-      cx: r.left + r.width / 2 - canvasRect.left,
-      top: r.top - canvasRect.top,
-      bottom: r.bottom - canvasRect.top,
-      left: r.left - canvasRect.left,
-      right: r.right - canvasRect.left,
-      cy: r.top + r.height / 2 - canvasRect.top,
+      cx: (r.left + r.width / 2 - canvasRect.left) / scaleX,
+      top: (r.top - canvasRect.top) / scaleY,
+      bottom: (r.bottom - canvasRect.top) / scaleY,
+      left: (r.left - canvasRect.left) / scaleX,
+      right: (r.right - canvasRect.left) / scaleX,
+      cy: (r.top + r.height / 2 - canvasRect.top) / scaleY,
     });
   });
 
@@ -139,7 +142,7 @@ export function drawRoadmapConnectors({
     );
     path.setAttribute("stroke-width", edge.active ? "2.4" : "1.5");
     if (isSoft) {
-      path.setAttribute("stroke-dasharray", "5,4");
+      path.setAttribute("stroke-dasharray", "6,4");
     }
     path.setAttribute(
       "marker-end",

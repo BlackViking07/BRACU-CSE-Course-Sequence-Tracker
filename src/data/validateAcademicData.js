@@ -52,7 +52,7 @@ export const KNOWN_ACADEMIC_CONFLICTS = Object.freeze([
     description:
       "Neither reference HTML includes numeric course credits; both label Pre-Thesis I and Pre-Thesis II as '(Not a course)'. Legacy index.html assigned 3 credits to standard courses and Pre-Thesis I/II.",
     resolutionPolicy:
-      "Set canonical credits to null where unspecified in reference HTMLs (0 only for explicit non-credit MAT092/ENG091 and deferred CSE400_EXP). Never assign numeric credits to Pre-Thesis I or II. Any legacy 3-credit compatibility fallback carries creditVerified: false and creditSource: 'legacy_repo_unverified'.",
+      "Set canonical credits to null where unspecified in reference HTMLs (0 only for explicit non-credit MAT092/ENG091 and deferred CSE400_EXP; 4 credits for Final Thesis CSE400 confirmed by the project owner). Never assign numeric credits to Pre-Thesis I or II. Any legacy 3-credit compatibility fallback carries creditVerified: false and creditSource: 'legacy_repo_unverified'.",
     sourceOfTruth:
       "bracu_cs_course_sequence_explorer_2719b5d5.html & bracu_cse_course_sequence_explorer_c3e92a5d.html",
     status: "requires_manual_verification",

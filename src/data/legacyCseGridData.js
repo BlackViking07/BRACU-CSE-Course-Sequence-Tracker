@@ -51,7 +51,6 @@ const LEGACY_UNVERIFIED_3CR_IDS = new Set([
   "CSE341", "CSE460", "CSE461",
   "PHY111", "HUM103", "GENED_4", "GENED_5", "GENED_6", "GENED_7",
   "CSE350", "CSE320", "CSE421", "GENED_12",
-  "CSE400",
 ]);
 
 const canonicalCseBaseline = getCourseSequence(
@@ -82,6 +81,10 @@ export const LEGACY_CSE_DATA = canonicalCseBaseline.semesters.flatMap(
         credit = null;
         creditVerified = false;
         creditSource = "reference_milestone_not_a_course";
+      } else if (course.creditVerified && typeof course.credits === "number") {
+        credit = course.credits;
+        creditVerified = true;
+        creditSource = course.creditSource;
       } else if (hasLegacy3Cr) {
         credit = 3;
         creditVerified = false;

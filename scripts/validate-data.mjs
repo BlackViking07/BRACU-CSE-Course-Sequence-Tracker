@@ -157,6 +157,14 @@ function main() {
   assert.equal(csDiffs.length, 0, "CS sequences diverged from CS reference HTML");
   assert.equal(cseDiffs.length, 0, "CSE sequences diverged from CSE reference HTML");
 
+  allSeqs.forEach((seq) => {
+    const cse400 = seq.courseMap.CSE400;
+    assert.ok(cse400, `${seq.key} must contain CSE400`);
+    assert.equal(cse400.credits, 4, `${seq.key} CSE400 must have 4 credits`);
+    assert.equal(cse400.creditVerified, true, `${seq.key} CSE400 must be creditVerified: true`);
+    assert.equal(cse400.creditSource, "confirmed_by_project_owner");
+  });
+
   // Verify policy compliance on legacy blueprint dataset (CSE+ENG091_MAT092)
   const legacyById = Object.fromEntries(LEGACY_CSE_DATA.map((c) => [c.id, c]));
   assert.equal(LEGACY_CSE_DATA.length, 50, "Legacy CSE blueprint dataset should have 50 nodes matching CSE+ENG091_MAT092");
@@ -168,6 +176,9 @@ function main() {
   assert.deepEqual(legacyById.CSE461.hp, ["CSE341"]);
   assert.equal(legacyById.PRE_THESIS_1.credit, null, "Pre-Thesis I must not have assumed numeric credits");
   assert.equal(legacyById.PRE_THESIS_2.credit, null, "Pre-Thesis II must not have assumed numeric credits");
+  assert.equal(legacyById.CSE400.credit, 4, "CSE400 must have 4 credits");
+  assert.equal(legacyById.CSE400.creditVerified, true, "CSE400 must be verified");
+  assert.equal(legacyById.CSE400.creditSource, "confirmed_by_project_owner");
   LEGACY_CSE_DATA.forEach((c) => {
     if (c.credit === 3) {
       assert.equal(c.creditVerified, false, `${c.id} legacy 3-credit fallback must be marked unverified`);

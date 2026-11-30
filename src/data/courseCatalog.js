@@ -70,7 +70,7 @@ export const CS_COURSE_CATALOG = Object.freeze({
   // Thesis / Capstone (CS)
   PRE_THESIS_1: { id: "PRE_THESIS_1", code: "Pre-Thesis I (Not a course)", cat: "thesis", credits: null, creditVerified: false, creditSource: "reference_milestone_not_a_course", isMilestone: true, excludeFromTotal: true },
   PRE_THESIS_2: { id: "PRE_THESIS_2", code: "Pre-Thesis II (Not a course)", cat: "thesis", credits: null, creditVerified: false, creditSource: "reference_milestone_not_a_course", isMilestone: true, excludeFromTotal: true, hidePrereqText: true },
-  CSE400: { id: "CSE400", code: "Final Thesis CSE400", cat: "thesis", credits: null, creditVerified: false, creditSource: "reference_unspecified", hidePrereqText: true },
+  CSE400: { id: "CSE400", code: "Final Thesis CSE400", cat: "thesis", credits: 4, creditVerified: true, creditSource: "confirmed_by_project_owner", hidePrereqText: true },
   CSE400_EXP: { id: "CSE400_EXP", code: "(IF DEFERRED) Final Thesis CSE400", cat: "thesis", credits: 0, creditVerified: true, creditSource: "reference_deferred_excluded", excludeFromTotal: true, isOptionalDeferred: true, hidePrereqText: true },
 });
 
@@ -139,6 +139,6 @@ export const CSE_COURSE_CATALOG = Object.freeze({
   // Thesis / Capstone (CSE)
   PRE_THESIS_1: { id: "PRE_THESIS_1", code: "Pre-Thesis I (Not a course)", cat: "thesis", credits: null, creditVerified: false, creditSource: "reference_milestone_not_a_course", isMilestone: true, excludeFromTotal: true },
   PRE_THESIS_2: { id: "PRE_THESIS_2", code: "Pre-Thesis II (Not a course)", cat: "thesis", credits: null, creditVerified: false, creditSource: "reference_milestone_not_a_course", isMilestone: true, excludeFromTotal: true, hidePrereqText: true },
-  CSE400: { id: "CSE400", code: "Final Thesis CSE400", cat: "thesis", credits: null, creditVerified: false, creditSource: "reference_unspecified", hidePrereqText: true },
+  CSE400: { id: "CSE400", code: "Final Thesis CSE400", cat: "thesis", credits: 4, creditVerified: true, creditSource: "confirmed_by_project_owner", hidePrereqText: true },
   CSE400_EXP: { id: "CSE400_EXP", code: "(IF DEFERRED) Final Thesis CSE400", cat: "thesis", credits: 0, creditVerified: true, creditSource: "reference_deferred_excluded", excludeFromTotal: true, isOptionalDeferred: true, hidePrereqText: true },
 });

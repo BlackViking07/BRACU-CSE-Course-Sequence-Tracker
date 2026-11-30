@@ -34,16 +34,16 @@ function getNodeVisualClasses(flags, cat, hasFocus, isSearchMatch, hasSearch) {
   }
 
   if (flags.isSelected) {
-    return `${base} border-2 border-[#0f2447] dark:border-white ring-2 ring-blue-600/30 dark:ring-blue-400/35 shadow-md z-20`;
+    return `${base} border-2 border-[#002147] dark:border-white ring-2 ring-[#0EA5E9]/35 dark:ring-blue-400/35 shadow-sm z-20`;
   }
   if (flags.isHpOfSelected) {
-    return `${base} border-2 border-rose-600 dark:border-rose-400 ring-2 ring-rose-500/20 shadow-sm z-10`;
+    return `${base} border-2 border-rose-600 dark:border-rose-400 ring-2 ring-rose-500/20 z-10`;
   }
   if (flags.isSpOfSelected) {
-    return `${base} border-2 border-dashed border-amber-600 dark:border-amber-400 ring-2 ring-amber-500/20 shadow-sm z-10`;
+    return `${base} border-2 border-dashed border-amber-500 dark:border-amber-400 ring-2 ring-amber-500/20 z-10`;
   }
   if (flags.isUnlockedHpBySelected || flags.isUnlockedSpBySelected) {
-    return `${base} border-2 border-emerald-600 dark:border-emerald-400 ring-2 ring-emerald-500/20 shadow-sm z-10`;
+    return `${base} border-2 border-emerald-600 dark:border-emerald-400 ring-2 ring-emerald-500/20 z-10`;
   }
 
   if (hasFocus && !flags.isRelatedToFocus) {
@@ -51,50 +51,50 @@ function getNodeVisualClasses(flags, cat, hasFocus, isSearchMatch, hasSearch) {
   }
 
   if (flags.isCompleted) {
-    return `bg-emerald-50/85 dark:bg-emerald-950/35 border border-emerald-600 dark:border-emerald-500 border-t-2 border-t-emerald-600 dark:border-t-emerald-400`;
+    return `bg-emerald-50/75 dark:bg-emerald-950/35 border border-[#10B981]/55 dark:border-emerald-500 border-t-2 border-t-[#10B981] dark:border-t-emerald-400`;
   }
 
   if (flags.isReady) {
-    return `${base} border-2 border-blue-600 dark:border-blue-400 shadow-sm`;
+    return `${base} border border-[#00529B] dark:border-2 dark:border-blue-400 ring-1 ring-[#0EA5E9]/25 dark:ring-0`;
   }
 
-  return `${base} ${cat.nodeBorder} opacity-90`;
+  return `bg-[#F8FAFC] dark:bg-slate-900 ${cat.topStripe} ${cat.nodeBorder}`;
 }
 
 function renderStatusFooter(flags, course, sequence, configState) {
   if (flags.isSelected) {
-    return `<span class="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#0f2447] dark:text-blue-300">
-      ${icon("focus", "w-3 h-3")}
+    return `<span class="inline-flex items-center gap-1 text-xs font-semibold text-[#002147] dark:text-blue-300 leading-snug">
+      ${icon("focus", "w-3.5 h-3.5 shrink-0")}
       <span>Selected</span>
     </span>`;
   }
   if (flags.isHpOfSelected) {
-    return `<span class="inline-flex items-center gap-1 text-[10.5px] font-bold text-rose-700 dark:text-rose-300">
-      ${icon("shieldAlert", "w-3 h-3")}
+    return `<span class="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 dark:text-rose-300 leading-snug">
+      ${icon("shieldAlert", "w-3.5 h-3.5 shrink-0")}
       <span>Hard Prereq</span>
     </span>`;
   }
   if (flags.isSpOfSelected) {
-    return `<span class="inline-flex items-center gap-1 text-[10.5px] font-bold text-amber-700 dark:text-amber-300">
-      ${icon("gitBranch", "w-3 h-3")}
+    return `<span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-300 leading-snug">
+      ${icon("gitBranch", "w-3.5 h-3.5 shrink-0")}
       <span>Soft Prereq</span>
     </span>`;
   }
   if (flags.isUnlockedHpBySelected || flags.isUnlockedSpBySelected) {
-    return `<span class="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
-      ${icon("arrowDownRight", "w-3 h-3")}
+    return `<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 leading-snug">
+      ${icon("arrowDownRight", "w-3.5 h-3.5 shrink-0")}
       <span>${flags.isUnlockedHpBySelected ? "Unlocks (HP)" : "Unlocks (SP)"}</span>
     </span>`;
   }
   if (flags.isCompleted) {
-    return `<span class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-800 dark:text-emerald-300">
-      ${icon("checkCircle", "w-3 h-3")}
+    return `<span class="inline-flex items-center gap-1 text-xs font-medium text-emerald-800 dark:text-emerald-300 leading-snug">
+      ${icon("checkCircle", "w-3.5 h-3.5 shrink-0")}
       <span>${flags.isWaived ? "Waived" : "Completed"}</span>
     </span>`;
   }
   if (flags.isReady) {
-    return `<span class="inline-flex items-center gap-1 text-[10.5px] font-bold text-blue-700 dark:text-blue-300">
-      ${icon("unlock", "w-3 h-3")}
+    return `<span class="inline-flex items-center gap-1 text-xs font-semibold text-[#00529B] dark:text-blue-300 leading-snug">
+      ${icon("unlock", "w-3.5 h-3.5 shrink-0")}
       <span>Available to Take</span>
     </span>`;
   }
@@ -108,8 +108,8 @@ function renderStatusFooter(flags, course, sequence, configState) {
     )
     .join(" + ");
 
-  return `<span class="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-600 dark:text-slate-400 truncate" title="Locked — complete ${escapeHtml(missingNames)} first">
-    ${icon("lock", "w-3 h-3 shrink-0")}
+  return `<span class="inline-flex items-center gap-1 text-xs font-medium text-[#64748B] dark:text-slate-400 truncate leading-snug" title="Locked — complete ${escapeHtml(missingNames)} first">
+    ${icon("lock", "w-3.5 h-3.5 shrink-0")}
     <span class="truncate">Needs ${escapeHtml(missingNames)}</span>
   </span>`;
 }
@@ -158,32 +158,32 @@ function renderRoadmapNode(
       role="button"
       aria-pressed="${flags.isSelected ? "true" : "false"}"
       aria-label="${escapeHtml(displayCode)}, ${escapeHtml(cat.label)}"
-      class="roadmap-node relative rounded-md ${nodeClasses} px-2.5 py-2 flex flex-col justify-between gap-1.5 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+      class="roadmap-node relative rounded-md ${nodeClasses} p-2.5 sm:p-3 flex flex-col justify-between gap-2 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] dark:focus-visible:ring-blue-600">
 
-      <!-- Top row: Category micro-label + Completion Checkbox -->
-      <div class="flex items-start justify-between gap-1.5">
-        <span class="text-[10px] font-semibold uppercase tracking-wider ${cat.accentText} leading-tight truncate">
+      <!-- Top row: Category label + Completion Checkbox -->
+      <div class="flex items-start justify-between gap-1.5 min-w-0">
+        <span class="text-[11px] sm:text-xs font-medium ${cat.accentText} leading-tight truncate">
           ${escapeHtml(cat.label)}
         </span>
         ${
           flags.isWaived
-            ? `<span class="text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-400">WAIVED</span>`
-            : `<label class="inline-flex items-center cursor-pointer p-0.5 -m-0.5 shrink-0" data-stop-card-select="true">
+            ? `<span class="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">WAIVED</span>`
+            : `<label class="inline-flex items-center justify-center cursor-pointer min-w-[44px] min-h-[44px] -m-2.5 shrink-0" data-stop-card-select="true">
                 <input type="checkbox"
                   data-action="toggle-course"
                   data-course-id="${escapeHtml(course.id)}"
                   ${flags.isCompleted ? "checked" : ""}
                   aria-label="Mark ${escapeHtml(displayCode)} as completed"
-                  class="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 accent-emerald-600 cursor-pointer" />
+                  class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 accent-[#10B981] dark:accent-emerald-600 cursor-pointer" />
                </label>`
         }
       </div>
 
       <!-- Course Code / Inline Editable Input -->
-      <div>
+      <div class="min-w-0">
         ${
           course.editable
-            ? `<div class="text-[10px] font-medium text-slate-600 dark:text-slate-400 leading-tight mb-1">${escapeHtml(slotTitle)}</div>
+            ? `<div class="text-xs font-medium text-[#64748B] dark:text-slate-400 leading-snug mb-1">${escapeHtml(slotTitle)}</div>
                <input type="text"
                  data-action="edit-course-code"
                  data-course-id="${escapeHtml(course.id)}"
@@ -191,42 +191,44 @@ function renderRoadmapNode(
                  value="${escapeHtml(customVal)}"
                  placeholder="${course.cat === "elective" ? "CSE ___" : "GenEd code"}"
                  aria-label="Custom course code for ${escapeHtml(course.code)}"
-                 class="w-full px-1.5 py-0.5 text-xs font-mono font-semibold rounded border border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-600" />`
-            : `<div class="font-mono text-xs sm:text-[13px] font-bold tracking-tight ${
+                 class="w-full px-2 py-1 text-[13px] font-mono font-medium rounded border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] focus:outline-none focus:border-[#0EA5E9]" />`
+            : `<div class="font-heading text-[15px] sm:text-base font-semibold tracking-tight ${
                 flags.isCompleted
                   ? "text-emerald-900 dark:text-emerald-200"
-                  : "text-slate-900 dark:text-white"
-              } leading-snug break-words">
+                  : flags.isLocked
+                    ? "text-[#475569] dark:text-white"
+                    : "text-[#0F172A] dark:text-white"
+              } leading-snug break-words min-w-0">
                 ${escapeHtml(course.code)}
                </div>`
         }
         ${
           course.isMilestone || course.isOptionalDeferred || course.credits === 0
-            ? `<div class="text-[10px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">${escapeHtml(formatCreditsLabel(course))}</div>`
+            ? `<div class="text-xs text-[#64748B] dark:text-slate-400 leading-snug mt-0.5">${escapeHtml(formatCreditsLabel(course))}</div>`
             : ""
         }
       </div>
 
       <!-- HP / SP line + Readiness Status -->
-      <div class="pt-1 border-t border-slate-200/70 dark:border-slate-800/80 space-y-1">
+      <div class="pt-1.5 border-t border-[#E2E8F0] dark:border-slate-800/80 space-y-1 min-w-0">
         ${
           hpText || spText
-            ? `<div class="text-[10px] leading-tight text-slate-600 dark:text-slate-400 font-mono truncate">
-                ${hpText ? `<span class="font-bold text-rose-700 dark:text-rose-400">HP:</span> ${escapeHtml(hpText)}` : ""}
+            ? `<div class="text-xs leading-snug text-[#334155] dark:text-slate-400 font-mono truncate">
+                ${hpText ? `<span class="font-semibold text-rose-700 dark:text-rose-400">HP:</span> ${escapeHtml(hpText)}` : ""}
                 ${hpText && spText ? ` · ` : ""}
-                ${spText ? `<span class="font-bold text-amber-700 dark:text-amber-400">SP:</span> ${escapeHtml(spText)}` : ""}
+                ${spText ? `<span class="font-semibold text-amber-700 dark:text-amber-400">SP:</span> ${escapeHtml(spText)}` : ""}
                </div>`
             : ""
         }
 
-        <div data-status-slot="true" class="flex items-center justify-between gap-1">
+        <div data-status-slot="true" class="flex items-center justify-between gap-1 min-w-0">
           ${renderStatusFooter(flags, course, sequence, configState)}
         </div>
 
         ${
           flags.hasSoftWarning
-            ? `<div class="inline-flex items-center gap-1 text-[10px] font-medium text-amber-700 dark:text-amber-400 leading-tight">
-                ${icon("alertTriangle", "w-3 h-3 shrink-0")}
+            ? `<div class="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400 leading-snug min-w-0 max-w-full">
+                ${icon("alertTriangle", "w-3.5 h-3.5 shrink-0")}
                 <span class="truncate">SP pending: ${escapeHtml(missingSpNames)}</span>
                </div>`
             : ""
@@ -251,10 +253,10 @@ export function renderCourseDetailsPanel({
 
   const renderNodeLinks = (ids, emptyText, tone) => {
     if (!ids || ids.length === 0) {
-      return `<p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(emptyText)}</p>`;
+      return `<p class="text-sm text-[#64748B] dark:text-slate-400">${escapeHtml(emptyText)}</p>`;
     }
     return `
-      <div class="space-y-1.5">
+      <div class="space-y-2">
         ${ids
           .map((id) => {
             const target = sequence.courseMap[id];
@@ -266,21 +268,21 @@ export function renderCourseDetailsPanel({
                 ? "border-rose-200 dark:border-rose-900/60 hover:border-rose-400"
                 : tone === "sp"
                   ? "border-amber-200 dark:border-amber-900/60 hover:border-amber-400"
-                  : "border-emerald-200 dark:border-emerald-900/60 hover:border-emerald-400";
+                  : "border-[#E2E8F0] dark:border-emerald-900/60 hover:border-[#0EA5E9]";
 
             return `
               <button type="button" data-action="select-course" data-course-id="${escapeHtml(id)}"
-                class="w-full text-left px-3 py-2 rounded-md border ${borderTone} bg-slate-50/70 dark:bg-slate-800/50 flex items-center justify-between gap-2 transition-colors cursor-pointer">
+                class="w-full text-left px-3 py-2.5 rounded-md border ${borderTone} bg-[#F8FAFC] dark:bg-slate-800/50 flex items-center justify-between gap-2 transition-colors cursor-pointer">
                 <div class="min-w-0">
-                  <div class="font-mono text-xs font-bold text-slate-900 dark:text-slate-100 truncate">${escapeHtml(targetCode)}</div>
-                  <div class="text-[11px] text-slate-500 dark:text-slate-400">Semester ${escapeHtml(target.semester)}</div>
+                  <div class="font-heading text-[15px] font-semibold text-[#0F172A] dark:text-slate-100 truncate">${escapeHtml(targetCode)}</div>
+                  <div class="text-[13px] text-[#64748B] dark:text-slate-400">Semester ${escapeHtml(target.semester)}</div>
                 </div>
-                <span class="inline-flex items-center gap-1 text-[11px] font-medium shrink-0 ${
+                <span class="inline-flex items-center gap-1 text-[13px] font-medium shrink-0 ${
                   done
                     ? "text-emerald-700 dark:text-emerald-400"
-                    : "text-slate-600 dark:text-slate-300"
+                    : "text-[#334155] dark:text-slate-300"
                 }">
-                  ${icon(done ? "checkCircle" : "chevronRight", "w-3.5 h-3.5")}
+                  ${icon(done ? "checkCircle" : "chevronRight", "w-4 h-4")}
                   <span>${done ? "Completed" : "Incomplete"}</span>
                 </span>
               </button>
@@ -293,73 +295,79 @@ export function renderCourseDetailsPanel({
 
   const statusBannerStyle =
     explanation.statusTone === "completed"
-      ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
+      ? "bg-emerald-50/85 dark:bg-emerald-950/40 border-[#10B981]/45 dark:border-emerald-800 text-emerald-950 dark:text-emerald-200"
       : explanation.statusTone === "locked"
-        ? "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200"
-        : "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200";
+        ? "bg-[#F8FAFC] dark:bg-rose-950/40 border-[#E2E8F0] dark:border-rose-800 text-[#0F172A] dark:text-rose-200"
+        : "bg-sky-50/75 dark:bg-blue-950/40 border-[#0EA5E9]/45 dark:border-blue-800 text-[#002147] dark:text-blue-200";
 
   return `
-    <div class="divide-y divide-slate-200 dark:divide-slate-800">
-      <div class="p-4 sm:p-5 space-y-3">
+    <div class="divide-y divide-[#E2E8F0] dark:divide-slate-800">
+      <div class="p-4 sm:p-5 space-y-3.5">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <div class="text-[11px] font-semibold uppercase tracking-wider ${cat.accentText}">
+            <div class="text-[13px] font-medium ${cat.accentText}">
               ${escapeHtml(cat.label)} · Semester ${escapeHtml(course.semester)}
             </div>
-            <h3 class="text-lg sm:text-xl font-mono font-bold text-slate-900 dark:text-white mt-0.5 break-words">
+            <h3 class="font-heading text-xl sm:text-[22px] font-semibold tracking-[-0.015em] text-[#0F172A] dark:text-white mt-0.5 break-words">
               ${escapeHtml(displayCode)}
             </h3>
             ${
               course.editable && displayCode !== course.code
-                ? `<div class="text-xs text-slate-500 dark:text-slate-400">Slot: ${escapeHtml(course.code)}</div>`
+                ? `<div class="text-[13px] text-[#64748B] dark:text-slate-400 mt-0.5">Slot: ${escapeHtml(course.code)}</div>`
                 : ""
             }
           </div>
           ${
             isModal
               ? `<button type="button" data-action="close-detail-modal" aria-label="Close course details"
-                  class="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white cursor-pointer shrink-0">
+                  class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-[#E2E8F0] dark:border-slate-700 text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white cursor-pointer shrink-0">
                   ${icon("close", "w-4 h-4")}
                  </button>`
               : `<button type="button" data-action="clear-selection"
-                  class="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white whitespace-nowrap cursor-pointer shrink-0">
+                  class="min-h-[44px] px-2 inline-flex items-center text-[13px] font-medium text-[#00529B] hover:underline dark:text-slate-400 dark:hover:text-white whitespace-nowrap cursor-pointer shrink-0">
                   Reset Selection
                  </button>`
           }
         </div>
 
         <!-- Availability / Lock Explanation -->
-        <div class="p-3 rounded-md border text-xs leading-relaxed ${statusBannerStyle}">
-          <div class="font-semibold flex items-center gap-1.5">
+        <div class="p-3.5 rounded-md border text-sm leading-relaxed ${statusBannerStyle}">
+          <div class="font-semibold flex items-center gap-2">
             ${icon(
               explanation.statusTone === "completed"
                 ? "checkCircle"
                 : explanation.statusTone === "locked"
                   ? "lock"
                   : "unlock",
-              "w-3.5 h-3.5 shrink-0",
+              `w-4 h-4 shrink-0 ${
+                explanation.statusTone === "locked"
+                  ? "text-rose-600 dark:text-rose-400"
+                  : explanation.statusTone === "completed"
+                    ? "text-emerald-700 dark:text-emerald-400"
+                    : "text-[#00529B] dark:text-blue-400"
+              }`,
             )}
             <span>${escapeHtml(explanation.availabilityText)}</span>
           </div>
           ${
             explanation.spWarningText
-              ? `<div class="mt-2 pt-2 border-t border-current/15 text-amber-800 dark:text-amber-300 flex items-start gap-1.5">
-                  ${icon("alertTriangle", "w-3.5 h-3.5 shrink-0 mt-0.5")}
+              ? `<div class="mt-2 pt-2 border-t border-current/15 text-[13px] text-amber-800 dark:text-amber-300 flex items-start gap-1.5">
+                  ${icon("alertTriangle", "w-4 h-4 shrink-0 mt-0.5")}
                   <span>${escapeHtml(explanation.spWarningText)}</span>
                  </div>`
               : ""
           }
         </div>
 
-        <div class="text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between">
+        <div class="text-sm text-[#64748B] dark:text-slate-400 flex items-center justify-between gap-2">
           <span>Credit Metadata</span>
-          <span class="font-medium text-slate-800 dark:text-slate-200">${escapeHtml(formatCreditsLabel(course))}</span>
+          <span class="font-medium text-[#0F172A] dark:text-slate-200">${escapeHtml(formatCreditsLabel(course))}</span>
         </div>
 
         ${
           course.editable
             ? `<div>
-                <label for="detailCustomCode-${escapeHtml(course.id)}" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                <label for="detailCustomCode-${escapeHtml(course.id)}" class="block text-[13px] font-medium text-[#334155] dark:text-slate-300 mb-1.5">
                   Custom Course Code
                 </label>
                 <input type="text"
@@ -368,7 +376,7 @@ export function renderCourseDetailsPanel({
                   data-course-id="${escapeHtml(course.id)}"
                   value="${escapeHtml(configState.text?.[course.id] ?? "")}"
                   placeholder="${course.cat === "elective" ? "e.g. CSE425" : "e.g. SOC101"}"
-                  class="w-full px-3 py-1.5 text-sm font-mono rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600" />
+                  class="w-full px-3 py-2 text-[15px] font-mono rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 focus:outline-none focus:border-[#0EA5E9]" />
                </div>`
             : ""
         }
@@ -379,10 +387,10 @@ export function renderCourseDetailsPanel({
                 data-action="toggle-course-btn"
                 data-course-id="${escapeHtml(course.id)}"
                 data-next-done="${flags.isCompleted ? "false" : "true"}"
-                class="w-full py-2 px-3 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                class="w-full py-2.5 px-3.5 rounded-md text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                   flags.isCompleted
-                    ? "border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
-                    : "bg-[#0f2447] text-white hover:bg-[#17366a] dark:bg-blue-600 dark:hover:bg-blue-500"
+                    ? "border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#0F172A] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-700"
+                    : "bg-[#00529B] text-white hover:bg-[#003F7A] dark:bg-blue-600 dark:hover:bg-blue-500"
                 }">
                 ${icon(flags.isCompleted ? "rotateCcw" : "checkCircle", "w-4 h-4")}
                 <span>${flags.isCompleted ? "Mark as Incomplete" : "Mark as Completed"}</span>
@@ -391,17 +399,17 @@ export function renderCourseDetailsPanel({
         }
       </div>
 
-      <div class="p-4 sm:p-5 space-y-2">
+      <div class="p-4 sm:p-5 space-y-2.5">
         <div class="flex items-center justify-between">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
-            ${icon("shieldAlert", "w-3.5 h-3.5")}
+          <h4 class="font-heading text-sm font-semibold text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+            ${icon("shieldAlert", "w-4 h-4")}
             <span>Hard Prerequisites (HP)</span>
           </h4>
-          <span class="font-mono text-xs tabular-nums ${
+          <span class="font-mono text-[13px] tabular-nums ${
             course.hp.length > 0 &&
             course.hp.every((id) => isCourseDone(id, configState))
               ? "text-emerald-700 dark:text-emerald-400 font-semibold"
-              : "text-slate-500"
+              : "text-[#64748B]"
           }">${
             course.hp.length > 0
               ? `${course.hp.filter((id) => isCourseDone(id, configState)).length}/${course.hp.length} met`
@@ -411,29 +419,29 @@ export function renderCourseDetailsPanel({
         ${renderNodeLinks(course.hp, "No hard prerequisites required.", "hp")}
       </div>
 
-      <div class="p-4 sm:p-5 space-y-2">
+      <div class="p-4 sm:p-5 space-y-2.5">
         <div class="flex items-center justify-between">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-            ${icon("gitBranch", "w-3.5 h-3.5")}
+          <h4 class="font-heading text-sm font-semibold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+            ${icon("gitBranch", "w-4 h-4")}
             <span>Soft Prerequisites (SP)</span>
           </h4>
-          <span class="font-mono text-xs tabular-nums text-slate-500">${course.sp.length}</span>
+          <span class="font-mono text-[13px] tabular-nums text-[#64748B]">${course.sp.length}</span>
         </div>
         ${renderNodeLinks(course.sp, "No soft prerequisites recommended.", "sp")}
       </div>
 
-      <div class="p-4 sm:p-5 space-y-2.5">
+      <div class="p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-            ${icon("unlock", "w-3.5 h-3.5")}
+          <h4 class="font-heading text-sm font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+            ${icon("unlock", "w-4 h-4")}
             <span>Unlocked By This Course</span>
           </h4>
-          <span class="font-mono text-xs tabular-nums text-slate-500">${(course.unlocksHp?.length || 0) + (course.unlocksSp?.length || 0)}</span>
+          <span class="font-mono text-[13px] tabular-nums text-[#64748B]">${(course.unlocksHp?.length || 0) + (course.unlocksSp?.length || 0)}</span>
         </div>
         ${
           course.unlocksHp?.length
             ? `<div>
-                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Hard-Prerequisite Dependents</div>
+                <div class="text-[13px] font-medium text-[#64748B] dark:text-slate-400 mb-1.5">Hard-Prerequisite Dependents</div>
                 ${renderNodeLinks(course.unlocksHp, "", "unlock")}
                </div>`
             : ""
@@ -441,14 +449,14 @@ export function renderCourseDetailsPanel({
         ${
           course.unlocksSp?.length
             ? `<div>
-                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Soft-Prerequisite Dependents</div>
+                <div class="text-[13px] font-medium text-[#64748B] dark:text-slate-400 mb-1.5">Soft-Prerequisite Dependents</div>
                 ${renderNodeLinks(course.unlocksSp, "", "unlock")}
                </div>`
             : ""
         }
         ${
           !course.unlocksHp?.length && !course.unlocksSp?.length
-            ? `<p class="text-xs text-slate-500 dark:text-slate-400">No downstream courses depend on this node.</p>`
+            ? `<p class="text-sm text-[#64748B] dark:text-slate-400">No downstream courses depend on this node.</p>`
             : ""
         }
       </div>
@@ -471,7 +479,9 @@ export function renderRoadmapView({
     stateFilter,
     showAllLines,
     showAllRecommended,
+    roadmapZoom = 1,
   } = uiState;
+  const zoomPct = Math.round(roadmapZoom * 100);
 
   const focusCourseId = selectedCourseId || hoveredCourseId;
   const selectedCourse = selectedCourseId
@@ -485,68 +495,78 @@ export function renderRoadmapView({
   ).join("");
 
   const progressStripHtml = `
-    <section aria-label="Academic Progress Summary" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="inline-flex rounded-md border border-slate-200 dark:border-slate-700 overflow-hidden">
-          ${MAJOR_LIST.map((m) => {
-            const active = m === appState.major;
-            return `<button type="button" data-action="set-major" data-major="${m}"
-              class="px-3 py-1 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                active
-                  ? "bg-[#0f2447] text-white dark:bg-blue-600"
-                  : "bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-              }">${m}</button>`;
-          }).join("")}
+    <section aria-label="Academic Progress Summary" class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg overflow-hidden flex flex-col xl:flex-row">
+      <!-- Dark Terminal Slate Identity & Total Curriculum Readout -->
+      <div class="bg-[#0F172A] text-white px-4 sm:px-5 py-3.5 xl:min-w-[360px] flex flex-wrap items-center justify-between gap-3 border-b xl:border-b-0 xl:border-r border-slate-800 dark:bg-slate-950" title="${escapeHtml(creditSummary.subNote)}">
+        <div class="min-w-0">
+          <div class="font-heading text-sm font-semibold text-white truncate">
+            ${escapeHtml(sequence.programTitle)}
+          </div>
+          <div class="font-mono text-xs text-slate-300 mt-0.5 flex flex-wrap items-center gap-1.5">
+            <span>Total</span>
+            <span class="text-slate-500" aria-hidden="true">·</span>
+            <span class="font-semibold tabular-nums text-[#38BDF8]">${metrics.totalTrackable} Courses</span>
+            <span class="text-slate-500" aria-hidden="true">·</span>
+            <span class="tabular-nums ${
+              creditSummary.status === "verified"
+                ? "font-semibold text-[#38BDF8]"
+                : creditSummary.status === "unverified"
+                  ? "text-amber-300"
+                  : "text-slate-300"
+            }">${escapeHtml(creditSummary.compactLabel)}</span>
+          </div>
         </div>
-
-        <label class="sr-only" for="roadmapPlacementSelect">Placement Combination</label>
-        <select id="roadmapPlacementSelect" data-action="select-placement-dropdown"
-          class="px-2.5 py-1 text-xs font-mono font-semibold rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-600 cursor-pointer">
-          ${placementOptions}
-        </select>
-
-        <span class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">
-          ${escapeHtml(sequence.programTitle)}
-        </span>
+        <span class="w-1.5 h-6 rounded-[1px] bg-[#0EA5E9] hidden sm:block shrink-0" aria-hidden="true"></span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3.5 sm:gap-5 text-xs">
-        <div class="flex items-center gap-1.5" title="${escapeHtml(creditSummary.subNote)}">
-          <span class="text-slate-500 dark:text-slate-400">Total</span>
-          <span class="font-mono font-bold tabular-nums text-slate-900 dark:text-white">${metrics.totalTrackable} Courses</span>
-          <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-          <span class="font-medium tabular-nums ${
-            creditSummary.status === "verified"
-              ? "font-mono font-bold text-slate-900 dark:text-white"
-              : creditSummary.status === "unverified"
-                ? "text-amber-700 dark:text-amber-400"
-                : "text-slate-500 dark:text-slate-400"
-          }">${escapeHtml(creditSummary.compactLabel)}</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="text-slate-500 dark:text-slate-400">Completed</span>
-          <span class="font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-400">${metrics.completedCount}</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="text-slate-500 dark:text-slate-400">Remaining</span>
-          <span class="font-mono font-bold tabular-nums text-slate-900 dark:text-white">${metrics.remainingCount}</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="text-slate-500 dark:text-slate-400">Available</span>
-          <span class="font-mono font-bold tabular-nums text-blue-700 dark:text-blue-400">${metrics.recommendedNext.length}</span>
-        </div>
-        <div class="flex items-center gap-2 min-w-[125px]">
-          <div class="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-sm overflow-hidden">
-            <div class="h-full bg-emerald-600 dark:bg-emerald-500 transition-all duration-300" style="width: ${metrics.pct}%"></div>
+      <!-- Controls & Live Completion Metrics -->
+      <div class="flex-1 px-4 sm:px-5 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="inline-flex rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 overflow-hidden">
+            ${MAJOR_LIST.map((m) => {
+              const active = m === appState.major;
+              return `<button type="button" data-action="set-major" data-major="${m}"
+                class="min-h-[44px] px-4 py-2 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? "bg-[#002147] text-white dark:bg-blue-600 font-semibold"
+                    : "bg-transparent text-[#334155] hover:bg-white hover:text-[#0F172A] dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                }">${m}</button>`;
+            }).join("")}
           </div>
-          <span class="font-mono font-bold tabular-nums text-slate-900 dark:text-white">${metrics.pct}%</span>
+
+          <label class="sr-only" for="roadmapPlacementSelect">Placement Combination</label>
+          <select id="roadmapPlacementSelect" data-action="select-placement-dropdown"
+            class="min-h-[44px] px-3 py-2 text-sm font-mono font-medium rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 focus:outline-none focus:border-[#0EA5E9] cursor-pointer max-w-full">
+            ${placementOptions}
+          </select>
         </div>
-        <button type="button" data-action="open-reset-dialog"
-          title="Reset completion progress for current track"
-          class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded border border-rose-200 dark:border-rose-900/70 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer">
-          ${icon("rotateCcw", "w-3 h-3")}
-          <span>Reset</span>
-        </button>
+
+        <div class="flex flex-wrap items-center gap-3.5 sm:gap-5 text-[13px] sm:text-sm">
+          <div class="flex items-center gap-1.5">
+            <span class="font-medium text-[#475569] dark:text-slate-400">Completed</span>
+            <span class="font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">${metrics.completedCount}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-medium text-[#475569] dark:text-slate-400">Remaining</span>
+            <span class="font-mono font-semibold tabular-nums text-[#0F172A] dark:text-white">${metrics.remainingCount}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-medium text-[#475569] dark:text-slate-400">Available</span>
+            <span class="font-mono font-semibold tabular-nums text-[#00529B] dark:text-blue-400">${metrics.recommendedNext.length}</span>
+          </div>
+          <div class="flex items-center gap-2 min-w-[130px]">
+            <div class="flex-1 h-2 bg-[#F1F5F9] dark:bg-slate-800 rounded-sm overflow-hidden">
+              <div class="h-full bg-[#10B981] dark:bg-emerald-500 transition-all duration-300" style="width: ${metrics.pct}%"></div>
+            </div>
+            <span class="font-mono font-semibold tabular-nums text-[#0F172A] dark:text-white">${metrics.pct}%</span>
+          </div>
+          <button type="button" data-action="open-reset-dialog"
+            title="Reset completion progress for current track"
+            class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium rounded-md border border-rose-200 dark:border-rose-900/70 bg-white dark:bg-transparent text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer">
+            ${icon("rotateCcw", "w-3.5 h-3.5")}
+            <span>Reset</span>
+          </button>
+        </div>
       </div>
     </section>
   `;
@@ -557,7 +577,7 @@ export function renderRoadmapView({
 
   const recommendedCardsHtml =
     recList.length === 0
-      ? `<div class="text-xs text-slate-500 dark:text-slate-400 py-2">
+      ? `<div class="text-sm text-[#64748B] dark:text-slate-400 py-2">
            All prerequisite-eligible courses in this curriculum sequence are marked completed.
          </div>`
       : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
@@ -577,36 +597,38 @@ export function renderRoadmapView({
               return `
                 <div class="rounded-md border ${
                   isSelected
-                    ? "border-2 border-[#0f2447] dark:border-blue-400 bg-blue-50/70 dark:bg-blue-950/40"
-                    : "border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:border-blue-500 dark:hover:border-blue-400"
-                } p-2.5 flex flex-col justify-between gap-2 transition-colors">
-                  <div class="flex items-start justify-between gap-2">
+                    ? "border-2 border-[#00529B] dark:border-blue-400 bg-sky-50/45 dark:bg-blue-950/40 ring-1 ring-[#0EA5E9]/25 dark:ring-0"
+                    : "border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-[#0EA5E9] dark:hover:border-blue-400"
+                } p-3 flex flex-col justify-between gap-2 transition-colors">
+                  <div class="flex items-start justify-between gap-2 min-w-0">
                     <button type="button" data-action="inspect-recommended" data-course-id="${escapeHtml(course.id)}"
                       class="text-left min-w-0 flex-1 cursor-pointer">
                       <div class="flex items-center justify-between gap-1.5">
-                        <span class="font-mono text-xs font-bold text-slate-900 dark:text-white truncate">${escapeHtml(display)}</span>
-                        <span class="font-mono text-[10px] text-slate-500 dark:text-slate-400 shrink-0">Sem ${escapeHtml(course.semester)}</span>
+                        <span class="font-heading text-[15px] font-semibold text-[#0F172A] dark:text-white truncate">${escapeHtml(display)}</span>
+                        <span class="font-mono text-xs text-[#64748B] dark:text-slate-400 shrink-0">Sem ${escapeHtml(course.semester)}</span>
                       </div>
-                      <div class="text-[10.5px] ${cat.accentText} font-medium truncate mt-0.5">
+                      <div class="text-xs sm:text-[13px] ${cat.accentText} font-medium truncate mt-0.5">
                         ${escapeHtml(cat.label)}
                       </div>
                     </button>
-                    <input type="checkbox"
-                      data-action="toggle-course"
-                      data-course-id="${escapeHtml(course.id)}"
-                      aria-label="Mark ${escapeHtml(display)} as completed"
-                      class="w-3.5 h-3.5 mt-0.5 rounded accent-emerald-600 cursor-pointer shrink-0" />
+                    <label class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -m-2 cursor-pointer shrink-0">
+                      <input type="checkbox"
+                        data-action="toggle-course"
+                        data-course-id="${escapeHtml(course.id)}"
+                        aria-label="Mark ${escapeHtml(display)} as completed"
+                        class="w-4 h-4 rounded accent-[#10B981] dark:accent-emerald-600 cursor-pointer" />
+                    </label>
                   </div>
 
-                  <div class="space-y-0.5 text-[10px] leading-tight">
-                    <div class="text-emerald-700 dark:text-emerald-400 font-medium inline-flex items-center gap-1">
-                      ${icon("check", "w-3 h-3 shrink-0")}
+                  <div class="space-y-1 text-xs leading-snug">
+                    <div class="text-emerald-700 dark:text-emerald-400 font-medium inline-flex items-center gap-1 max-w-full">
+                      ${icon("check", "w-3.5 h-3.5 shrink-0")}
                       <span class="truncate">${escapeHtml(hpDoneText)}</span>
                     </div>
                     ${
                       missingSp.length > 0
-                        ? `<div class="text-amber-700 dark:text-amber-400 font-medium flex items-center gap-1">
-                            ${icon("alertTriangle", "w-3 h-3 shrink-0")}
+                        ? `<div class="text-amber-700 dark:text-amber-400 font-medium flex items-center gap-1 max-w-full">
+                            ${icon("alertTriangle", "w-3.5 h-3.5 shrink-0")}
                             <span class="truncate">SP advisory: ${escapeHtml(missingSp.join(", "))}</span>
                            </div>`
                         : ""
@@ -619,21 +641,21 @@ export function renderRoadmapView({
          </div>`;
 
   const recommendedSectionHtml = `
-    <section aria-label="Recommended Next Courses" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 sm:p-4 space-y-3">
+    <section aria-label="Recommended Next Courses" class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg p-4 sm:p-5 space-y-3.5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Recommended Next Courses</h2>
-            <span class="font-mono text-xs font-semibold tabular-nums text-blue-700 dark:text-blue-400">(${recList.length} available)</span>
+          <div class="flex items-center gap-2.5">
+            <h2 class="font-heading text-xl sm:text-[22px] font-semibold tracking-[-0.015em] text-[#0F172A] dark:text-white">Recommended Next Courses</h2>
+            <span class="font-mono text-sm font-medium tabular-nums text-[#00529B] dark:text-blue-400">(${recList.length} available)</span>
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p class="text-sm sm:text-[15px] text-[#334155] dark:text-slate-400 mt-1 leading-relaxed">
             Eligible options whose hard prerequisites are completed — consider alongside your semester plan and any soft prerequisite advisories.
           </p>
         </div>
         ${
           recList.length > 6
             ? `<button type="button" data-action="toggle-show-all-rec"
-                class="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap self-start sm:self-auto cursor-pointer">
+                class="min-h-[44px] inline-flex items-center px-2 text-sm font-medium text-[#00529B] hover:text-[#003F7A] dark:text-blue-400 hover:underline whitespace-nowrap self-start sm:self-auto cursor-pointer">
                 ${showAllRecommended ? "Show fewer" : `Show all ${recList.length} options`}
                </button>`
             : ""
@@ -672,27 +694,27 @@ export function renderRoadmapView({
       };
 
       return `
-        <div id="sem-anchor-${escapeHtml(semEntry.sem)}" class="relative z-10 flex items-stretch gap-2 sm:gap-3">
+        <div id="sem-anchor-${escapeHtml(semEntry.sem)}" class="relative z-10 flex items-stretch gap-2.5 sm:gap-3">
           <!-- Slim Semester Rail Marker with live semester progress -->
-          <div class="w-16 sm:w-22 shrink-0 rounded-md border ${
+          <div class="w-20 sm:w-24 shrink-0 rounded-md border ${
             semMetric.total > 0 && semMetric.done === semMetric.total
-              ? "bg-emerald-50/80 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200"
+              ? "bg-emerald-50/85 dark:bg-emerald-950/35 border-[#10B981]/50 dark:border-emerald-700 text-emerald-950 dark:text-emerald-200"
               : semEntry.isRS
-                ? "bg-amber-50 dark:bg-amber-950/35 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200"
-                : "bg-slate-100/90 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
-          } flex flex-col items-center justify-center text-center px-1.5 py-2 gap-1">
+                ? "bg-amber-50/75 dark:bg-amber-950/35 border-amber-300/80 dark:border-amber-700 text-amber-950 dark:text-amber-200"
+                : "bg-white dark:bg-slate-800/80 border-[#E2E8F0] dark:border-slate-700 text-[#0F172A] dark:text-slate-200"
+          } flex flex-col items-center justify-center text-center px-2 py-2.5 gap-1.5">
             <div>
-              <span class="block text-[9px] uppercase tracking-wider opacity-70">Sem</span>
-              <span class="font-mono text-xs font-bold leading-tight">${escapeHtml(semEntry.sem)}</span>
+              <span class="block text-[11px] font-medium uppercase tracking-wider text-[#64748B] dark:text-current/75">Sem</span>
+              <span class="font-mono text-[13px] sm:text-sm font-semibold leading-tight">${escapeHtml(semEntry.sem)}</span>
             </div>
-            <div class="w-full space-y-0.5 pt-1 border-t border-current/15">
-              <div class="font-mono text-[10px] font-bold tabular-nums leading-none">
+            <div class="w-full space-y-1 pt-1.5 border-t border-[#E2E8F0] dark:border-current/15">
+              <div class="font-mono text-xs font-semibold tabular-nums leading-none">
                 ${semMetric.done}/${semMetric.total}
               </div>
-              <div class="w-full h-1 bg-slate-200/80 dark:bg-slate-700/80 rounded-full overflow-hidden">
-                <div class="h-full bg-emerald-600 dark:bg-emerald-400 transition-all duration-300" style="width: ${semMetric.pct}%"></div>
+              <div class="w-full h-1.5 bg-[#F1F5F9] dark:bg-slate-700/80 rounded-full overflow-hidden">
+                <div class="h-full bg-[#10B981] dark:bg-emerald-400 transition-all duration-300" style="width: ${semMetric.pct}%"></div>
               </div>
-              <div class="font-mono text-[9.5px] tabular-nums opacity-80 leading-none">
+              <div class="font-mono text-[11px] tabular-nums text-[#64748B] dark:text-current/85 leading-none">
                 ${semMetric.pct}% · ${semMetric.remaining} left
               </div>
             </div>
@@ -730,41 +752,64 @@ export function renderRoadmapView({
     .join("");
 
   const roadmapContainerHtml = `
-    <section aria-label="Interactive Course Roadmap" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+    <section aria-label="Interactive Course Roadmap" class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg overflow-hidden">
       <!-- Roadmap Toolbar & Legend -->
-      <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/35 space-y-2.5">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+      <div class="px-4 py-3.5 border-b border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-800/35 space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <h2 class="font-heading text-xl sm:text-[24px] font-semibold tracking-[-0.015em] text-[#0F172A] dark:text-white">
               Course Sequence Roadmap
             </h2>
-            <span class="text-xs text-slate-500 dark:text-slate-400">
+            <span class="text-sm text-[#64748B] dark:text-slate-400">
               Hover or select any node to trace HP, SP, and unlocked courses
             </span>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <div class="relative flex-1 sm:flex-initial sm:w-52">
-              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                ${icon("search", "w-3.5 h-3.5")}
+            <div class="relative flex-1 min-w-[180px] sm:flex-initial sm:w-56">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#475569] dark:text-slate-400 pointer-events-none">
+                ${icon("search", "w-4 h-4")}
               </span>
               <input type="search" id="courseSearchInput" data-action="search-courses"
                 value="${escapeHtml(searchQuery)}"
                 placeholder="Find course (e.g. CSE420)..."
                 aria-label="Search course roadmap"
-                class="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-600" />
+                class="min-h-[44px] w-full pl-9 pr-3 py-2 text-sm rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:border-[#0EA5E9]" />
             </div>
 
             <select data-action="filter-state" aria-label="Filter roadmap status"
-              class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-600 cursor-pointer">
+              class="min-h-[44px] px-3 py-2 text-sm font-medium rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 focus:outline-none focus:border-[#0EA5E9] cursor-pointer">
               ${stateFilterOptions}
             </select>
 
+            <div role="group" aria-label="Roadmap zoom controls" class="inline-flex items-center rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 overflow-hidden">
+              <button type="button" data-action="roadmap-zoom-out"
+                aria-label="Zoom out roadmap"
+                title="Zoom out"
+                ${roadmapZoom <= 0.7 ? "disabled" : ""}
+                class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-sm font-semibold text-[#0F172A] dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed">
+                −
+              </button>
+              <button type="button" data-action="roadmap-zoom-reset"
+                aria-label="Reset roadmap zoom to 100%"
+                title="Reset zoom to 100%"
+                class="min-h-[44px] px-2.5 inline-flex items-center justify-center font-mono text-xs font-semibold tabular-nums border-x border-[#E2E8F0] dark:border-slate-700 text-[#0F172A] dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 cursor-pointer">
+                ${zoomPct}%
+              </button>
+              <button type="button" data-action="roadmap-zoom-in"
+                aria-label="Zoom in roadmap"
+                title="Zoom in"
+                ${roadmapZoom >= 1.45 ? "disabled" : ""}
+                class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-sm font-semibold text-[#0F172A] dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed">
+                +
+              </button>
+            </div>
+
             <button type="button" data-action="toggle-all-lines"
-              class="hidden md:inline-flex px-2.5 py-1.5 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+              class="hidden md:inline-flex items-center min-h-[44px] px-3 py-2 text-sm font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
                 showAllLines
-                  ? "bg-[#0f2447] text-white border-[#0f2447] dark:bg-blue-600 dark:border-blue-600"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-700"
+                  ? "bg-[#00529B] text-white border-[#00529B] dark:bg-blue-600 dark:border-blue-600"
+                  : "bg-white text-[#334155] border-[#E2E8F0] hover:bg-[#F8FAFC] hover:border-[#00529B] dark:bg-slate-900 dark:text-slate-200 dark:border-slate-700"
               }">
               ${showAllLines ? "Hide All Lines" : "Show All Lines"}
             </button>
@@ -772,7 +817,7 @@ export function renderRoadmapView({
             ${
               selectedCourseId
                 ? `<button type="button" data-action="clear-selection"
-                    class="px-2.5 py-1.5 text-xs font-semibold rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 hover:bg-amber-100 whitespace-nowrap cursor-pointer">
+                    class="min-h-[44px] px-3 py-2 text-sm font-medium rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 hover:bg-amber-100 whitespace-nowrap cursor-pointer">
                     Reset Selection
                    </button>`
                 : ""
@@ -780,33 +825,56 @@ export function renderRoadmapView({
           </div>
         </div>
 
-        <!-- Compact Category & Dependency Key -->
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pt-2 border-t border-slate-200/80 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-slate-700 dark:bg-slate-300"></span>Program Core</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-blue-600 dark:bg-blue-400"></span>School Core</span>
+        <!-- Compact Category & Dependency Key (Line patterns + icons, never color alone) -->
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-2.5 border-t border-[#E2E8F0] dark:border-slate-800 text-[13px] text-[#334155] dark:text-slate-300">
+          <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#002147] dark:bg-slate-300"></span>Program Core</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#00529B] dark:bg-blue-400"></span>School Core</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-amber-500"></span>GenEd</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-600"></span>Elective</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-rose-600"></span>Thesis / Milestone</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#0EA5E9] dark:bg-emerald-600"></span>Elective</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#EC008C] dark:bg-rose-600"></span>Thesis / Milestone</span>
           </div>
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
-            <span class="inline-flex items-center gap-1 text-blue-700 dark:text-blue-300">${icon("unlock", "w-3 h-3")} Available to Take</span>
-            <span class="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">${icon("checkCircle", "w-3 h-3")} Completed</span>
-            <span class="inline-flex items-center gap-1 text-rose-700 dark:text-rose-400">${icon("shieldAlert", "w-3 h-3")} HP (Solid)</span>
-            <span class="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">${icon("gitBranch", "w-3 h-3")} SP (Dashed)</span>
+          <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 font-medium">
+            <span class="inline-flex items-center gap-1 text-[#00529B] dark:text-blue-300">${icon("unlock", "w-3.5 h-3.5")} Available</span>
+            <span class="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">${icon("checkCircle", "w-3.5 h-3.5")} Completed</span>
+            <span class="inline-flex items-center gap-1.5 text-rose-700 dark:text-rose-400">
+              <svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" class="shrink-0">
+                <line x1="1" y1="5" x2="17" y2="5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                <path d="M15,1.5 L21,5 L15,8.5 Z" fill="currentColor" />
+              </svg>
+              <span>HP (Solid)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+              <svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" class="shrink-0">
+                <line x1="1" y1="5" x2="17" y2="5" stroke="currentColor" stroke-width="2.2" stroke-dasharray="4,3" stroke-linecap="round" />
+                <path d="M15,1.5 L21,5 L15,8.5 Z" fill="currentColor" />
+              </svg>
+              <span>SP (Dashed)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+              <svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true" class="shrink-0">
+                <line x1="1" y1="5" x2="13" y2="5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                <path d="M11,1.5 L17,5 L11,8.5 Z" fill="currentColor" />
+              </svg>
+              <span>Unlocks</span>
+            </span>
           </div>
         </div>
       </div>
 
-      <!-- Unified Connected Roadmap Canvas -->
-      <div id="roadmapCanvas" class="relative p-3 sm:p-4 space-y-3.5 bg-slate-50/50 dark:bg-slate-950/40">
-        <svg id="roadmapLines" class="hidden md:block absolute inset-0 pointer-events-none z-0"></svg>
-        ${
-          rowsHtml ||
-          `<div class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-            No courses match the current status filter.
-           </div>`
-        }
+      <!-- Unified Connected Roadmap Scroll / Pinch / Pan Viewport -->
+      <div id="roadmapViewport" class="relative overflow-auto bg-[#F8FAFC] dark:bg-slate-950/40 max-h-[82vh] sm:max-h-none">
+        <div id="roadmapScaleSizer" class="relative min-w-full">
+          <div id="roadmapCanvas" class="relative p-3 sm:p-4 space-y-3.5" style="transform: scale(${roadmapZoom});">
+            <svg id="roadmapLines" class="hidden md:block absolute inset-0 pointer-events-none z-0"></svg>
+            ${
+              rowsHtml ||
+              `<div class="py-10 text-center text-[15px] text-[#475569] dark:text-slate-400">
+                No courses match the current status filter.
+               </div>`
+            }
+          </div>
+        </div>
       </div>
     </section>
   `;
@@ -818,18 +886,18 @@ export function renderRoadmapView({
 
       ${
         selectedCourse
-          ? `<div class="xl:hidden bg-blue-50/90 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 rounded-lg px-3.5 py-2 flex items-center justify-between gap-3">
+          ? `<div class="xl:hidden bg-sky-50/90 dark:bg-blue-950/50 border border-[#0EA5E9]/45 dark:border-blue-800 rounded-lg px-4 py-2.5 flex items-center justify-between gap-3">
                <div class="min-w-0">
-                 <span class="text-[10.5px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300 block">Selected Course</span>
-                 <span class="font-mono text-sm font-bold text-slate-900 dark:text-white truncate block">${escapeHtml(getCourseDisplayCode(selectedCourse, configState.text))}</span>
+                 <span class="text-xs font-medium text-[#00529B] dark:text-blue-300 block">Selected Course</span>
+                 <span class="font-heading text-[15px] font-semibold text-[#0F172A] dark:text-white truncate block">${escapeHtml(getCourseDisplayCode(selectedCourse, configState.text))}</span>
                </div>
                <div class="flex items-center gap-2 shrink-0">
                  <button type="button" data-action="open-detail-modal"
-                   class="px-3 py-1.5 text-xs font-semibold rounded-md bg-[#0f2447] text-white dark:bg-blue-600 whitespace-nowrap cursor-pointer">
+                   class="min-h-[44px] px-3.5 py-2 text-sm font-medium rounded-md bg-[#00529B] text-white dark:bg-blue-600 whitespace-nowrap cursor-pointer">
                    Course Details
                  </button>
                  <button type="button" data-action="clear-selection"
-                   class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 whitespace-nowrap cursor-pointer">
+                   class="min-h-[44px] px-3.5 py-2 text-sm font-medium rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#334155] dark:text-slate-200 whitespace-nowrap cursor-pointer">
                    Reset
                  </button>
                </div>
@@ -844,9 +912,10 @@ export function renderRoadmapView({
 
         ${
           selectedCourse
-            ? `<aside aria-label="Course Details" class="hidden xl:block xl:sticky xl:top-20 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
-                <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between">
-                  <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Course Details</h2>
+            ? `<aside aria-label="Course Details" class="hidden xl:block xl:sticky xl:top-20 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg overflow-hidden">
+                <div class="px-4 py-3 border-b border-[#001633] bg-[#002147] text-white dark:border-slate-800 dark:bg-slate-800/40 flex items-center justify-between">
+                  <h2 class="font-heading text-sm font-semibold text-white dark:text-slate-100">Course Details</h2>
+                  <span class="w-2 h-2 rounded-[1px] bg-[#0EA5E9] dark:bg-blue-400" aria-hidden="true"></span>
                 </div>
                 ${renderCourseDetailsPanel({
                   course: selectedCourse,
@@ -894,7 +963,7 @@ export function syncRoadmapFocusDOM({
       hasSearch,
     );
 
-    el.className = `roadmap-node relative rounded-md ${nodeClasses} px-2.5 py-2 flex flex-col justify-between gap-1.5 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600`;
+    el.className = `roadmap-node relative rounded-md ${nodeClasses} p-2.5 sm:p-3 flex flex-col justify-between gap-2 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] dark:focus-visible:ring-blue-600`;
     el.setAttribute("aria-pressed", flags.isSelected ? "true" : "false");
 
     const statusSlot = el.querySelector("[data-status-slot]");

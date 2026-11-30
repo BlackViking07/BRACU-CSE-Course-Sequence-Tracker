@@ -1,0 +1,124 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { MAJOR_LIST, PLACEMENT_LIST } from "../src/data/constants.js";
+import { getCourseSequence } from "../src/data/sequenceService.js";
+import { createInitialAppState, getConfigState } from "../src/ui/storage.js";
+import { renderRoadmapView } from "../src/ui/views/roadmapView.js";
+import { renderPlannerView } from "../src/ui/views/plannerView.js";
+import { renderProgressView } from "../src/ui/views/progressView.js";
+import { renderSettingsView } from "../src/ui/views/settingsView.js";
+import { renderOnboardingView } from "../src/ui/views/onboardingView.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, "..");
+
+function readWorkspaceFile(relPath) {
+  return fs.readFileSync(path.join(rootDir, relPath), "utf8");
+}
+
+test("index.html works offline with zero external font CDN dependencies and complete SEO/a11y metadata", () => {
+  const html = readWorkspaceFile("index.html");
+  const faviconSvg = readWorkspaceFile("public/favicon.svg");
+
+  assert.equal(html.includes("fonts.googleapis.com"), false);
+  assert.equal(html.includes("fonts.gstatic.com"), false);
+
+  assert.match(html, /<title>.*BRACU.*Course Sequence Tracker.*<\/title>/i);
+  assert.match(html, /<meta\s+[^>]*name="description"/i);
+  assert.match(html, /<link\s+[^>]*rel="icon"[^>]*href="\/favicon\.svg"/i);
+  assert.match(html, /<meta\s+[^>]*name="theme-color"/i);
+  assert.match(html, /<meta\s+[^>]*property="og:title"/i);
+  assert.match(html, /<meta\s+[^>]*property="og:description"/i);
+  assert.match(html, /id="appToast"[^>]*aria-live="polite"/i);
+  assert.match(html, /href="#mainViewport"/i);
+  assert.ok(faviconSvg.includes("<svg"));
+});
+
+test("main.css enforces offline font stacks, visible focus rings, pinch-zoom touch-action, and prefers-reduced-motion", () => {
+  const css = readWorkspaceFile("src/styles/main.css");
+
+  assert.equal(css.includes("fonts.googleapis.com"), false);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(css, /#roadmapViewport[\s\S]*touch-action:\s*pan-x pan-y pinch-zoom/);
+});
+
+test("roadmapLines.js differentiates hard vs soft prerequisite connectors via solid vs dashed strokes", () => {
+  const linesJs = readWorkspaceFile("src/ui/roadmapLines.js");
+  assert.match(linesJs, /stroke-dasharray/);
+  assert.match(linesJs, /"6,4"/);
+});
+
+test("rendered views include >= 44px touch targets, non-color-only legend, zoom controls, and zero low-contrast slate-500 SVG fills", () => {
+  const appState = createInitialAppState();
+  appState.onboardingCompleted = true;
+
+  for (const major of MAJOR_LIST) {
+    for (const placement of PLACEMENT_LIST) {
+      const sequence = getCourseSequence(major, placement);
+      const configState = getConfigState(appState, major, placement);
+
+      const roadmapHtml = renderRoadmapView({
+        appState,
+        sequence,
+        configState,
+        uiState: {
+          selectedCourseId: null,
+          hoveredCourseId: null,
+          searchQuery: "",
+          stateFilter: "all",
+          showAllLines: false,
+          showAllRecommended: false,
+          roadmapZoom: 1,
+        },
+      });
+      assert.match(roadmapHtml, /data-action="roadmap-zoom-out"/);
+      assert.match(roadmapHtml, /data-action="roadmap-zoom-reset"/);
+      assert.match(roadmapHtml, /data-action="roadmap-zoom-in"/);
+      assert.match(roadmapHtml, /HP \(Solid\)/);
+      assert.match(roadmapHtml, /SP \(Dashed\)/);
+      assert.match(roadmapHtml, /min-w-\[44px\] min-h-\[44px\]/);
+
+      const progressHtml = renderProgressView({
+        sequence,
+        configState,
+        progressUi: { nextFilter: "all", chainFilter: "all" },
+      });
+      assert.equal(progressHtml.includes("dark:fill-slate-500"), false);
+      assert.match(progressHtml, /min-h-\[44px\]/);
+    }
+  }
+
+  const cseSeq = getCourseSequence("CSE", "ENG101_MAT110");
+  const cseCfg = getConfigState(appState, "CSE", "ENG101_MAT110");
+
+  const plannerHtml = renderPlannerView({
+    sequence: cseSeq,
+    configState: cseCfg,
+    plannerUi: { targetSemIndex: 0, searchQuery: "", filter: "all_remaining" },
+  });
+  assert.match(plannerHtml, /min-h-\[44px\]/);
+
+  const settingsHtml = renderSettingsView({
+    appState,
+    sequence: cseSeq,
+    configState: cseCfg,
+  });
+  assert.match(settingsHtml, /min-h-\[44px\]/);
+
+  const onboardingHtml = renderOnboardingView({
+    onboardingState: {
+      step: 1,
+      draftMajor: "CSE",
+      draftPlacement: "ENG101_MAT110",
+      draftName: "",
+    },
+    theme: "light",
+    canCancel: true,
+  });
+  assert.match(onboardingHtml, /min-w-\[44px\] min-h-\[44px\]/);
+});

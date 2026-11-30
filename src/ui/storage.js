@@ -7,45 +7,123 @@ import {
   normalizePlacementCombination,
 } from "../data/constants.js";
 import { LEGACY_ID_MIGRATION_MAP } from "../data/legacyCseGridData.js";
+import { getCourseSequence } from "../data/sequenceService.js";
 
 export const APP_STORAGE_KEY = "bracu-course-tracker-v2";
 export const LEGACY_STORAGE_KEY = "cse-tracker-state";
+export const CURRENT_SCHEMA_VERSION = 3;
+export const EXPORT_APP_ID = "bracu-course-tracker";
+export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 const VALID_CONFIG_KEYS = new Set(
   MAJOR_LIST.flatMap((m) => PLACEMENT_LIST.map((p) => `${m}+${p}`)),
 );
+
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function isPlainObject(value) {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function isSafeKey(key) {
+  return typeof key === "string" && !UNSAFE_KEYS.has(key);
+}
+
+export function createDefaultPlanState() {
+  return {
+    semesters: [
+      { id: "term-1", label: "Planned Sem 1", courseIds: [] },
+      { id: "term-2", label: "Planned Sem 2", courseIds: [] },
+      { id: "term-3", label: "Planned Sem 3", courseIds: [] },
+    ],
+  };
+}
 
 function createEmptyConfigState() {
   return {
     done: {},
     text: {},
     waived: {},
+    plan: createDefaultPlanState(),
   };
 }
 
+function sanitizePlanState(rawPlan) {
+  if (!isPlainObject(rawPlan) || !Array.isArray(rawPlan.semesters) || rawPlan.semesters.length === 0) {
+    return createDefaultPlanState();
+  }
+  const seenCourseIds = new Set();
+  const seenSemIds = new Set();
+  const semesters = [];
+
+  rawPlan.semesters.forEach((sem, idx) => {
+    if (!isPlainObject(sem)) return;
+    let semId =
+      typeof sem.id === "string" && sem.id.trim().length > 0 && isSafeKey(sem.id.trim())
+        ? sem.id.trim().slice(0, 60)
+        : `term-${idx + 1}`;
+    while (seenSemIds.has(semId)) {
+      semId = `${semId}-${idx + 1}`;
+    }
+    seenSemIds.add(semId);
+
+    const label =
+      typeof sem.label === "string" && sem.label.trim().length > 0
+        ? sem.label.trim().slice(0, 60)
+        : `Planned Sem ${semesters.length + 1}`;
+
+    const courseIds = [];
+    if (Array.isArray(sem.courseIds)) {
+      sem.courseIds.forEach((cid) => {
+        if (
+          typeof cid === "string" &&
+          cid.length > 0 &&
+          isSafeKey(cid) &&
+          !seenCourseIds.has(cid)
+        ) {
+          seenCourseIds.add(cid);
+          courseIds.push(cid);
+        }
+      });
+    }
+    semesters.push({ id: semId, label, courseIds });
+  });
+
+  if (semesters.length === 0) {
+    return createDefaultPlanState();
+  }
+  return { semesters };
+}
+
 function sanitizeBooleanBucket(bucket, applyLegacyMap = false) {
-  if (!bucket || typeof bucket !== "object" || Array.isArray(bucket)) {
+  if (!isPlainObject(bucket)) {
     return {};
   }
   const clean = {};
   Object.entries(bucket).forEach(([k, v]) => {
+    if (!isSafeKey(k)) return;
     if (v === true) {
       const key = applyLegacyMap ? LEGACY_ID_MIGRATION_MAP[k] || k : k;
-      clean[key] = true;
+      if (isSafeKey(key)) {
+        clean[key] = true;
+      }
     }
   });
   return clean;
 }
 
 function sanitizeTextBucket(bucket, applyLegacyMap = false) {
-  if (!bucket || typeof bucket !== "object" || Array.isArray(bucket)) {
+  if (!isPlainObject(bucket)) {
     return {};
   }
   const clean = {};
   Object.entries(bucket).forEach(([k, v]) => {
+    if (!isSafeKey(k)) return;
     if (typeof v === "string" && v.length > 0) {
       const key = applyLegacyMap ? LEGACY_ID_MIGRATION_MAP[k] || k : k;
-      clean[key] = v;
+      if (isSafeKey(key)) {
+        clean[key] = v.slice(0, 120);
+      }
     }
   });
   return clean;
@@ -68,6 +146,7 @@ function getDefaultTheme() {
 
 export function createInitialAppState() {
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     onboardingCompleted: false,
     major: null,
     placement: null,
@@ -78,7 +157,7 @@ export function createInitialAppState() {
 }
 
 export function hasValidProfile(appState) {
-  if (!appState || typeof appState !== "object") return false;
+  if (!isPlainObject(appState)) return false;
   const validMajor = normalizeMajor(appState.major);
   const validPlacement = normalizePlacementCombination(appState.placement);
   return Boolean(
@@ -87,9 +166,183 @@ export function hasValidProfile(appState) {
 }
 
 /**
+ * Explicit ordered schema migrations so older saved localStorage records and
+ * prior exported backups upgrade cleanly without losing progress.
+ */
+export const MIGRATIONS = Object.freeze([
+  {
+    fromVersion: 0,
+    toVersion: 1,
+    description:
+      "Migrate legacy single-track 'cse-tracker-state' (v0) into multi-configuration v1 app state.",
+    migrate(legacy) {
+      const next = {
+        schemaVersion: 1,
+        onboardingCompleted: false,
+        major: null,
+        placement: null,
+        theme: getDefaultTheme(),
+        studentName: "",
+        configs: {},
+      };
+
+      if (!isPlainObject(legacy)) {
+        return next;
+      }
+
+      const migrated = {
+        done: sanitizeBooleanBucket(legacy.done, true),
+        text: sanitizeTextBucket(legacy.text, true),
+        waived: sanitizeBooleanBucket(legacy.waived, true),
+      };
+
+      const hasAnyProgress =
+        Object.keys(migrated.done).length > 0 ||
+        Object.keys(migrated.text).length > 0 ||
+        Object.keys(migrated.waived).length > 0;
+
+      if (hasAnyProgress) {
+        const waivedMat = !!migrated.waived.MAT092;
+        const waivedEng = !!migrated.waived.ENG091;
+
+        let targetPlacement = PLACEMENT_COMBINATIONS.ENG091_MAT092;
+        if (waivedMat && waivedEng) {
+          targetPlacement = PLACEMENT_COMBINATIONS.ENG101_MAT110;
+        } else if (waivedMat) {
+          targetPlacement = PLACEMENT_COMBINATIONS.ENG091_MAT110;
+        } else if (waivedEng) {
+          targetPlacement = PLACEMENT_COMBINATIONS.ENG101_MAT092;
+        }
+
+        const key = `${MAJORS.CSE}+${targetPlacement}`;
+        next.onboardingCompleted = true;
+        next.major = MAJORS.CSE;
+        next.placement = targetPlacement;
+        next.configs[key] = migrated;
+      }
+
+      return next;
+    },
+  },
+  {
+    fromVersion: 1,
+    toVersion: 2,
+    description:
+      "Stamp explicit schemaVersion=2 onto bracu-course-tracker-v2 state while preserving profile and per-track configs.",
+    migrate(rawV1) {
+      if (!isPlainObject(rawV1)) {
+        return createInitialAppState();
+      }
+      return {
+        ...rawV1,
+        schemaVersion: 2,
+      };
+    },
+  },
+  {
+    fromVersion: 2,
+    toVersion: 3,
+    description:
+      "Add per-(major, placement) semester planner storage bucket while preserving all completed, waived, and custom course data.",
+    migrate(rawV2) {
+      if (!isPlainObject(rawV2)) {
+        return createInitialAppState();
+      }
+      const nextConfigs = {};
+      if (isPlainObject(rawV2.configs)) {
+        Object.entries(rawV2.configs).forEach(([cfgKey, cfgVal]) => {
+          if (isSafeKey(cfgKey) && isPlainObject(cfgVal)) {
+            nextConfigs[cfgKey] = {
+              ...cfgVal,
+              plan: sanitizePlanState(cfgVal.plan),
+            };
+          }
+        });
+      }
+      return {
+        ...rawV2,
+        schemaVersion: 3,
+        configs: nextConfigs,
+      };
+    },
+  },
+]);
+
+export function migrateAppState(rawState, fromVersion) {
+  let version = fromVersion;
+  let current = rawState;
+  const applied = [];
+
+  while (version < CURRENT_SCHEMA_VERSION) {
+    const step = MIGRATIONS.find((m) => m.fromVersion === version);
+    if (!step) {
+      throw new Error(
+        `No migration path defined from schema version ${version} to ${CURRENT_SCHEMA_VERSION}.`,
+      );
+    }
+    current = step.migrate(current);
+    version = step.toVersion;
+    applied.push({
+      fromVersion: step.fromVersion,
+      toVersion: step.toVersion,
+      description: step.description,
+    });
+  }
+
+  return {
+    state: current,
+    fromVersion,
+    toVersion: version,
+    appliedMigrations: applied,
+  };
+}
+
+function sanitizeAppState(parsed) {
+  const base = createInitialAppState();
+  if (!isPlainObject(parsed)) return base;
+
+  const theme = parsed.theme === "dark" ? "dark" : "light";
+  const studentName =
+    typeof parsed.studentName === "string"
+      ? parsed.studentName.slice(0, 100)
+      : "";
+  const configs = {};
+
+  if (isPlainObject(parsed.configs)) {
+    Object.entries(parsed.configs).forEach(([cfgKey, cfgVal]) => {
+      if (VALID_CONFIG_KEYS.has(cfgKey) && isPlainObject(cfgVal)) {
+        configs[cfgKey] = {
+          done: sanitizeBooleanBucket(cfgVal.done, false),
+          text: sanitizeTextBucket(cfgVal.text, false),
+          waived: sanitizeBooleanBucket(cfgVal.waived, false),
+          plan: sanitizePlanState(cfgVal.plan),
+        };
+      }
+    });
+  }
+
+  const validMajor = normalizeMajor(parsed.major);
+  const validPlacement = normalizePlacementCombination(parsed.placement);
+  const explicitCompleted = parsed.onboardingCompleted !== false;
+  const isProfileValid = Boolean(
+    explicitCompleted && validMajor && validPlacement,
+  );
+
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    onboardingCompleted: isProfileValid,
+    major: isProfileValid ? validMajor : null,
+    placement: isProfileValid ? validPlacement : null,
+    theme,
+    studentName,
+    configs,
+  };
+}
+
+/**
  * Loads saved state from localStorage safely.
- * Keeps progress strictly isolated per (major, placement) key and sanitizes
- * all completion buckets to prevent duplicate or malformed entries.
+ * Runs explicit versioned migrations, keeps progress strictly isolated per
+ * (major, placement) key, and sanitizes all completion buckets.
  */
 export function loadAppState(
   storage = typeof localStorage !== "undefined" ? localStorage : null,
@@ -101,86 +354,26 @@ export function loadAppState(
     const rawV2 = storage.getItem(APP_STORAGE_KEY);
     if (rawV2 !== null) {
       const parsed = JSON.parse(rawV2);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        const theme = parsed.theme === "dark" ? "dark" : "light";
-        const studentName =
-          typeof parsed.studentName === "string" ? parsed.studentName : "";
-        const configs = {};
-
-        if (
-          parsed.configs &&
-          typeof parsed.configs === "object" &&
-          !Array.isArray(parsed.configs)
-        ) {
-          Object.entries(parsed.configs).forEach(([cfgKey, cfgVal]) => {
-            if (
-              VALID_CONFIG_KEYS.has(cfgKey) &&
-              cfgVal &&
-              typeof cfgVal === "object" &&
-              !Array.isArray(cfgVal)
-            ) {
-              configs[cfgKey] = {
-                done: sanitizeBooleanBucket(cfgVal.done, false),
-                text: sanitizeTextBucket(cfgVal.text, false),
-                waived: sanitizeBooleanBucket(cfgVal.waived, false),
-              };
-            }
-          });
+      if (isPlainObject(parsed)) {
+        const detectedVersion = Number.isInteger(parsed.schemaVersion)
+          ? parsed.schemaVersion
+          : 1;
+        let upgraded = parsed;
+        if (detectedVersion >= 0 && detectedVersion < CURRENT_SCHEMA_VERSION) {
+          upgraded = migrateAppState(parsed, detectedVersion).state;
         }
-
-        const validMajor = normalizeMajor(parsed.major);
-        const validPlacement = normalizePlacementCombination(parsed.placement);
-        const explicitCompleted = parsed.onboardingCompleted !== false;
-        const isProfileValid = Boolean(
-          explicitCompleted && validMajor && validPlacement,
-        );
-
-        return {
-          onboardingCompleted: isProfileValid,
-          major: isProfileValid ? validMajor : null,
-          placement: isProfileValid ? validPlacement : null,
-          theme,
-          studentName,
-          configs,
-        };
+        return sanitizeAppState(upgraded);
       }
       return base;
     }
 
-    // Legacy fallback migration from GitHub repo's "cse-tracker-state"
+    // Legacy fallback migration from GitHub repo's "cse-tracker-state" (v0 -> v1 -> v2)
     const rawLegacy = storage.getItem(LEGACY_STORAGE_KEY);
     if (rawLegacy) {
       const legacy = JSON.parse(rawLegacy);
-      if (legacy && typeof legacy === "object" && !Array.isArray(legacy)) {
-        const migrated = {
-          done: sanitizeBooleanBucket(legacy.done, true),
-          text: sanitizeTextBucket(legacy.text, true),
-          waived: sanitizeBooleanBucket(legacy.waived, true),
-        };
-        const hasAnyProgress =
-          Object.keys(migrated.done).length > 0 ||
-          Object.keys(migrated.text).length > 0 ||
-          Object.keys(migrated.waived).length > 0;
-
-        if (hasAnyProgress) {
-          const waivedMat = !!migrated.waived.MAT092;
-          const waivedEng = !!migrated.waived.ENG091;
-
-          let targetPlacement = PLACEMENT_COMBINATIONS.ENG091_MAT092;
-          if (waivedMat && waivedEng) {
-            targetPlacement = PLACEMENT_COMBINATIONS.ENG101_MAT110;
-          } else if (waivedMat) {
-            targetPlacement = PLACEMENT_COMBINATIONS.ENG091_MAT110;
-          } else if (waivedEng) {
-            targetPlacement = PLACEMENT_COMBINATIONS.ENG101_MAT092;
-          }
-
-          const key = `${MAJORS.CSE}+${targetPlacement}`;
-          base.onboardingCompleted = true;
-          base.major = MAJORS.CSE;
-          base.placement = targetPlacement;
-          base.configs[key] = migrated;
-        }
+      if (isPlainObject(legacy)) {
+        const { state: upgraded } = migrateAppState(legacy, 0);
+        return sanitizeAppState(upgraded);
       }
     }
   } catch (err) {
@@ -200,18 +393,541 @@ export function saveAppState(
 ) {
   if (!storage) return false;
   try {
-    storage.setItem(APP_STORAGE_KEY, JSON.stringify(appState));
+    const payload = {
+      ...appState,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+    };
+    storage.setItem(APP_STORAGE_KEY, JSON.stringify(payload));
     const legacyKey = `${MAJORS.CSE}+${PLACEMENT_COMBINATIONS.ENG091_MAT092}`;
-    if (appState.configs?.[legacyKey]) {
+    if (payload.configs?.[legacyKey]) {
       storage.setItem(
         LEGACY_STORAGE_KEY,
-        JSON.stringify(appState.configs[legacyKey]),
+        JSON.stringify(payload.configs[legacyKey]),
       );
     }
     return true;
   } catch (err) {
     console.error("Failed to persist course progress:", err);
     return false;
+  }
+}
+
+export function buildExportPayload(appState) {
+  const sanitized = sanitizeAppState(appState);
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    app: EXPORT_APP_ID,
+    appState: sanitized,
+  };
+}
+
+function summarizeConfigCounts(cfg) {
+  const doneCount = Object.values(cfg?.done || {}).filter((v) => v === true).length;
+  const waivedCount = Object.values(cfg?.waived || {}).filter((v) => v === true).length;
+  const textCount = Object.values(cfg?.text || {}).filter(
+    (v) => typeof v === "string" && v.trim().length > 0,
+  ).length;
+  const plannedCount = (cfg?.plan?.semesters || []).reduce(
+    (sum, s) => sum + (Array.isArray(s?.courseIds) ? s.courseIds.length : 0),
+    0,
+  );
+  return { doneCount, waivedCount, textCount, plannedCount };
+}
+
+function assertNoUnsafeKeys(obj, contextLabel) {
+  for (const key of Object.keys(obj)) {
+    if (!isSafeKey(key)) {
+      throw new Error(`Unsafe property key "${key}" found in ${contextLabel}.`);
+    }
+  }
+}
+
+function validateStrictBucket({
+  bucket,
+  bucketType,
+  cfgKey,
+  courseMap,
+  warnings,
+}) {
+  if (bucket === undefined) {
+    return {};
+  }
+  if (!isPlainObject(bucket)) {
+    throw new Error(
+      `Invalid "${bucketType}" bucket for "${cfgKey}": expected an object.`,
+    );
+  }
+  assertNoUnsafeKeys(bucket, `${cfgKey}.${bucketType}`);
+
+  const clean = {};
+  for (const [courseId, val] of Object.entries(bucket)) {
+    if (bucketType === "text") {
+      if (typeof val !== "string") {
+        throw new Error(
+          `Invalid value for "${courseId}" in "${cfgKey}.text": expected string.`,
+        );
+      }
+    } else {
+      if (typeof val !== "boolean") {
+        throw new Error(
+          `Invalid value for "${courseId}" in "${cfgKey}.${bucketType}": expected boolean.`,
+        );
+      }
+    }
+
+    if (!Object.prototype.hasOwnProperty.call(courseMap, courseId)) {
+      warnings.push(
+        `Dropped unknown course ID "${courseId}" from ${cfgKey} (${bucketType}).`,
+      );
+      continue;
+    }
+
+    if (bucketType === "text") {
+      if (val.length > 0) {
+        clean[courseId] = val.slice(0, 120);
+      }
+    } else if (val === true) {
+      clean[courseId] = true;
+    }
+  }
+
+  return clean;
+}
+
+function validateStrictPlan({
+  rawPlan,
+  cfgKey,
+  sequence,
+  cleanDone,
+  cleanWaived,
+  warnings,
+}) {
+  if (rawPlan === undefined) {
+    return createDefaultPlanState();
+  }
+  if (!isPlainObject(rawPlan) || !Array.isArray(rawPlan.semesters)) {
+    throw new Error(
+      `Invalid "plan" object for "${cfgKey}": expected { semesters: [...] }.`,
+    );
+  }
+  assertNoUnsafeKeys(rawPlan, `${cfgKey}.plan`);
+
+  if (rawPlan.semesters.length === 0) {
+    return createDefaultPlanState();
+  }
+
+  const seenCourseIds = new Set();
+  const seenSemIds = new Set();
+  const semesters = [];
+
+  rawPlan.semesters.forEach((sem, idx) => {
+    if (!isPlainObject(sem)) {
+      throw new Error(
+        `Invalid semester entry at ${cfgKey}.plan.semesters[${idx}]: expected an object.`,
+      );
+    }
+    assertNoUnsafeKeys(sem, `${cfgKey}.plan.semesters[${idx}]`);
+
+    if (typeof sem.id !== "string" || sem.id.trim().length === 0) {
+      throw new Error(
+        `Invalid semester id at ${cfgKey}.plan.semesters[${idx}]: expected non-empty string.`,
+      );
+    }
+    if (!isSafeKey(sem.id.trim())) {
+      throw new Error(
+        `Unsafe semester id "${sem.id}" at ${cfgKey}.plan.semesters[${idx}].`,
+      );
+    }
+    if (typeof sem.label !== "string" || sem.label.trim().length === 0) {
+      throw new Error(
+        `Invalid semester label at ${cfgKey}.plan.semesters[${idx}]: expected non-empty string.`,
+      );
+    }
+    if (!Array.isArray(sem.courseIds)) {
+      throw new Error(
+        `Invalid courseIds at ${cfgKey}.plan.semesters[${idx}]: expected array.`,
+      );
+    }
+
+    let semId = sem.id.trim().slice(0, 60);
+    while (seenSemIds.has(semId)) {
+      semId = `${semId}-${idx + 1}`;
+    }
+    seenSemIds.add(semId);
+
+    const cleanCourseIds = [];
+    for (const cid of sem.courseIds) {
+      if (typeof cid !== "string" || !isSafeKey(cid)) {
+        throw new Error(
+          `Invalid courseId entry in ${cfgKey}.plan.semesters[${idx}]: expected safe string.`,
+        );
+      }
+      if (!Object.prototype.hasOwnProperty.call(sequence.courseMap, cid)) {
+        warnings.push(
+          `Dropped unknown course ID "${cid}" from ${cfgKey} (plan).`,
+        );
+        continue;
+      }
+      if (seenCourseIds.has(cid)) {
+        warnings.push(
+          `Dropped duplicate planned course "${cid}" from ${cfgKey} (${sem.label.trim()}).`,
+        );
+        continue;
+      }
+      if (cleanDone[cid] === true || cleanWaived[cid] === true) {
+        continue;
+      }
+      seenCourseIds.add(cid);
+      cleanCourseIds.push(cid);
+    }
+
+    semesters.push({
+      id: semId,
+      label: sem.label.trim().slice(0, 60),
+      courseIds: cleanCourseIds,
+    });
+  });
+
+  // Enforce hard-prerequisite ordering across imported planned semesters
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const semIndexByCourse = new Map();
+    semesters.forEach((s, idx) => {
+      s.courseIds.forEach((cid) => semIndexByCourse.set(cid, idx));
+    });
+
+    semesters.forEach((s, semIdx) => {
+      const kept = [];
+      for (const cid of s.courseIds) {
+        const course = sequence.courseMap[cid];
+        const hpOk = (course?.hp || []).every((pid) => {
+          if (cleanDone[pid] === true || cleanWaived[pid] === true) return true;
+          const pSem = semIndexByCourse.get(pid);
+          return pSem !== undefined && pSem < semIdx;
+        });
+        if (!hpOk) {
+          warnings.push(
+            `Dropped planned course "${cid}" from ${cfgKey} (${s.label}) due to unmet hard prerequisite order.`,
+          );
+          changed = true;
+        } else {
+          kept.push(cid);
+        }
+      }
+      s.courseIds = kept;
+    });
+  }
+
+  return { semesters };
+}
+
+/**
+ * Strictly validates an untrusted JSON export file before showing the confirmation preview.
+ * - Rejects invalid JSON, missing/unsupported schemaVersion, invalid timestamp,
+ *   invalid major/placement keys, non-boolean done/waived values, and non-string text values.
+ * - Drops unknown course IDs with explicit warnings.
+ */
+export function validateAndPrepareImport(rawJsonText, currentAppState) {
+  try {
+    if (typeof rawJsonText !== "string" || rawJsonText.trim().length === 0) {
+      return { ok: false, error: "File is empty." };
+    }
+    if (rawJsonText.length > MAX_IMPORT_BYTES) {
+      return { ok: false, error: "File exceeds the 2 MB import limit." };
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(rawJsonText);
+    } catch {
+      return { ok: false, error: "File is not valid JSON." };
+    }
+
+    if (!isPlainObject(parsed)) {
+      return { ok: false, error: "JSON root must be an object." };
+    }
+    assertNoUnsafeKeys(parsed, "root");
+
+    // 1. Validate schema version strictly
+    if (!Number.isInteger(parsed.schemaVersion)) {
+      return {
+        ok: false,
+        error: "Missing or non-integer schemaVersion in import file.",
+      };
+    }
+    if (
+      parsed.schemaVersion < 1 ||
+      parsed.schemaVersion > CURRENT_SCHEMA_VERSION
+    ) {
+      return {
+        ok: false,
+        error: `Unsupported schemaVersion "${parsed.schemaVersion}". Supported versions: 1–${CURRENT_SCHEMA_VERSION}.`,
+      };
+    }
+
+    // 2. Validate export timestamp
+    if (
+      typeof parsed.exportedAt !== "string" ||
+      Number.isNaN(Date.parse(parsed.exportedAt))
+    ) {
+      return {
+        ok: false,
+        error: "Missing or invalid exportedAt timestamp.",
+      };
+    }
+
+    // 3. Validate full appState envelope
+    if (!isPlainObject(parsed.appState)) {
+      return {
+        ok: false,
+        error: "Missing or invalid appState object in export file.",
+      };
+    }
+    assertNoUnsafeKeys(parsed.appState, "appState");
+
+    let candidateState = parsed.appState;
+    if (
+      candidateState.schemaVersion !== undefined &&
+      (!Number.isInteger(candidateState.schemaVersion) ||
+        candidateState.schemaVersion < 1 ||
+        candidateState.schemaVersion > CURRENT_SCHEMA_VERSION)
+    ) {
+      return {
+        ok: false,
+        error: `Invalid appState.schemaVersion "${candidateState.schemaVersion}".`,
+      };
+    }
+
+    if (parsed.schemaVersion < CURRENT_SCHEMA_VERSION) {
+      candidateState = migrateAppState(
+        candidateState,
+        parsed.schemaVersion,
+      ).state;
+    }
+
+    // 4. Validate active major / placement / profile fields
+    if (
+      candidateState.onboardingCompleted !== undefined &&
+      typeof candidateState.onboardingCompleted !== "boolean"
+    ) {
+      return {
+        ok: false,
+        error: "Invalid appState.onboardingCompleted: expected boolean.",
+      };
+    }
+
+    let normalizedMajor = null;
+    if (candidateState.major !== null && candidateState.major !== undefined) {
+      normalizedMajor = normalizeMajor(candidateState.major);
+      if (!normalizedMajor) {
+        return {
+          ok: false,
+          error: `Invalid major "${String(candidateState.major)}". Expected CS or CSE.`,
+        };
+      }
+    }
+
+    let normalizedPlacement = null;
+    if (
+      candidateState.placement !== null &&
+      candidateState.placement !== undefined
+    ) {
+      normalizedPlacement = normalizePlacementCombination(
+        candidateState.placement,
+      );
+      if (!normalizedPlacement) {
+        return {
+          ok: false,
+          error: `Invalid placement "${String(candidateState.placement)}".`,
+        };
+      }
+    }
+
+    if (
+      candidateState.onboardingCompleted === true &&
+      (!normalizedMajor || !normalizedPlacement)
+    ) {
+      return {
+        ok: false,
+        error:
+          "Completed profile requires valid major and placement values.",
+      };
+    }
+
+    if (
+      candidateState.theme !== undefined &&
+      candidateState.theme !== "light" &&
+      candidateState.theme !== "dark"
+    ) {
+      return {
+        ok: false,
+        error: `Invalid theme "${String(candidateState.theme)}". Expected "light" or "dark".`,
+      };
+    }
+
+    if (
+      candidateState.studentName !== undefined &&
+      typeof candidateState.studentName !== "string"
+    ) {
+      return {
+        ok: false,
+        error: "Invalid studentName: expected string.",
+      };
+    }
+
+    // 5. Validate configs map and every major+placement key & bucket
+    if (!isPlainObject(candidateState.configs)) {
+      return {
+        ok: false,
+        error: "Missing or invalid appState.configs object.",
+      };
+    }
+    assertNoUnsafeKeys(candidateState.configs, "appState.configs");
+
+    const warnings = [];
+    const cleanConfigs = {};
+
+    for (const [cfgKey, cfgVal] of Object.entries(candidateState.configs)) {
+      if (!VALID_CONFIG_KEYS.has(cfgKey)) {
+        return {
+          ok: false,
+          error: `Invalid configuration key "${cfgKey}" in appState.configs.`,
+        };
+      }
+      if (!isPlainObject(cfgVal)) {
+        return {
+          ok: false,
+          error: `Invalid configuration value for "${cfgKey}": expected object.`,
+        };
+      }
+      assertNoUnsafeKeys(cfgVal, `appState.configs.${cfgKey}`);
+
+      const [cfgMajor, cfgPlacement] = cfgKey.split("+");
+      const sequence = getCourseSequence(cfgMajor, cfgPlacement);
+
+      const cleanDone = validateStrictBucket({
+        bucket: cfgVal.done,
+        bucketType: "done",
+        cfgKey,
+        courseMap: sequence.courseMap,
+        warnings,
+      });
+      const cleanWaived = validateStrictBucket({
+        bucket: cfgVal.waived,
+        bucketType: "waived",
+        cfgKey,
+        courseMap: sequence.courseMap,
+        warnings,
+      });
+      const cleanText = validateStrictBucket({
+        bucket: cfgVal.text,
+        bucketType: "text",
+        cfgKey,
+        courseMap: sequence.courseMap,
+        warnings,
+      });
+      const cleanPlan = validateStrictPlan({
+        rawPlan: cfgVal.plan,
+        cfgKey,
+        sequence,
+        cleanDone,
+        cleanWaived,
+        warnings,
+      });
+
+      cleanConfigs[cfgKey] = {
+        done: cleanDone,
+        text: cleanText,
+        waived: cleanWaived,
+        plan: cleanPlan,
+      };
+    }
+
+    const explicitCompleted = candidateState.onboardingCompleted !== false;
+    const isProfileValid = Boolean(
+      explicitCompleted && normalizedMajor && normalizedPlacement,
+    );
+
+    const preparedAppState = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      onboardingCompleted: isProfileValid,
+      major: isProfileValid ? normalizedMajor : null,
+      placement: isProfileValid ? normalizedPlacement : null,
+      theme:
+        candidateState.theme === "dark" || candidateState.theme === "light"
+          ? candidateState.theme
+          : currentAppState?.theme === "dark"
+            ? "dark"
+            : "light",
+      studentName:
+        typeof candidateState.studentName === "string"
+          ? candidateState.studentName.slice(0, 100)
+          : "",
+      configs: cleanConfigs,
+    };
+
+    // 6. Build replacement preview diff against currentAppState
+    const allTrackKeys = Array.from(
+      new Set([
+        ...Object.keys(currentAppState?.configs || {}),
+        ...Object.keys(preparedAppState.configs),
+      ]),
+    ).filter((k) => VALID_CONFIG_KEYS.has(k));
+
+    const trackDiffs = allTrackKeys
+      .map((key) => {
+        const currentCfg = currentAppState?.configs?.[key];
+        const incomingCfg = preparedAppState.configs?.[key];
+        const currentCounts = summarizeConfigCounts(currentCfg);
+        const incomingCounts = summarizeConfigCounts(incomingCfg);
+        const hasCurrent =
+          Boolean(currentCfg) &&
+          (currentCounts.doneCount > 0 ||
+            currentCounts.waivedCount > 0 ||
+            currentCounts.textCount > 0 ||
+            currentCounts.plannedCount > 0);
+        const hasIncoming =
+          Boolean(incomingCfg) &&
+          (incomingCounts.doneCount > 0 ||
+            incomingCounts.waivedCount > 0 ||
+            incomingCounts.textCount > 0 ||
+            incomingCounts.plannedCount > 0);
+
+        return {
+          key,
+          hasCurrent,
+          hasIncoming,
+          current: currentCounts,
+          incoming: incomingCounts,
+        };
+      })
+      .filter((row) => row.hasCurrent || row.hasIncoming);
+
+    return {
+      ok: true,
+      sourceSchemaVersion: parsed.schemaVersion,
+      exportedAt: parsed.exportedAt,
+      appState: preparedAppState,
+      warnings,
+      preview: {
+        currentMajor: currentAppState?.major || null,
+        currentPlacement: currentAppState?.placement || null,
+        currentName: currentAppState?.studentName || "",
+        incomingMajor: preparedAppState.major,
+        incomingPlacement: preparedAppState.placement,
+        incomingName: preparedAppState.studentName,
+        incomingTheme: preparedAppState.theme,
+        importedTrackCount: Object.keys(preparedAppState.configs).length,
+        trackDiffs,
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err?.message || "Invalid import file.",
+    };
   }
 }
 

@@ -5,10 +5,10 @@ const NOTIFICATION_EXIT_MS = 180;
 
 const TONE_STYLES = Object.freeze({
   info: {
-    card: "bg-[#0f2447] text-white border-blue-800 dark:bg-slate-800 dark:border-slate-700",
-    track: "bg-blue-950/60 dark:bg-slate-950/70",
-    bar: "bg-blue-400",
-    closeBtn: "text-blue-200 hover:text-white hover:bg-white/10",
+    card: "bg-[#002147] text-white border-[#00529B] dark:bg-slate-800 dark:border-slate-700",
+    track: "bg-[#001633] dark:bg-slate-950/70",
+    bar: "bg-[#0EA5E9] dark:bg-blue-400",
+    closeBtn: "text-sky-200 hover:text-white hover:bg-white/10",
   },
   warn: {
     card: "bg-amber-950 text-amber-50 border-amber-700",
@@ -118,18 +118,19 @@ export function createNotificationManager({
       card.setAttribute("data-notification-id", id);
       card.setAttribute("data-tone", safeTone);
       card.setAttribute("role", safeTone === "error" ? "alert" : "status");
+      card.setAttribute("aria-atomic", "true");
       card.className =
         `pointer-events-auto w-full rounded-md border shadow-lg overflow-hidden transition-all duration-200 opacity-0 translate-y-2 ${styles.card}`;
 
       card.innerHTML = `
-        <div class="flex items-start gap-2.5 px-3.5 py-2.5 text-xs sm:text-sm font-medium">
-          <span class="flex-1 leading-snug break-words">${escapeHtml(entry.message)}</span>
+        <div class="flex items-center gap-2.5 pl-4 pr-1.5 py-2 text-sm sm:text-[15px] font-medium">
+          <span class="flex-1 py-1 leading-snug break-words">${escapeHtml(entry.message)}</span>
           <button type="button"
             data-action="dismiss-notification"
             data-notification-id="${id}"
             aria-label="Dismiss notification"
-            class="shrink-0 p-1 -mr-1 -mt-0.5 rounded transition-colors cursor-pointer ${styles.closeBtn}">
-            ${icon("close", "w-3.5 h-3.5")}
+            class="shrink-0 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded transition-colors cursor-pointer ${styles.closeBtn}">
+            ${icon("close", "w-4 h-4")}
           </button>
         </div>
         <div class="h-[3px] w-full ${styles.track}" aria-hidden="true">

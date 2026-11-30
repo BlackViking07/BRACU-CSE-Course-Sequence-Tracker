@@ -6,19 +6,40 @@
     <title>BRACU CS &amp; CSE Course Sequence Tracker</title>
     <meta
       name="description"
-      content="Academic course sequence planner and prerequisite tracker for BRAC University CS and CSE degree programs across all six placement combinations."
+      content="Plan BRAC University CS and CSE degree courses, trace hard and soft prerequisites, build semester plans, and audit academic progress offline."
     />
+    <meta name="theme-color" content="#002147" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#002147" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BRACU CS &amp; CSE Course Sequence Tracker" />
     <meta property="og:title" content="BRACU CS &amp; CSE Course Sequence Tracker" />
     <meta
       property="og:description"
-      content="Track BRAC University CS and CSE degree courses, hard and soft prerequisites, and semester progress."
+      content="Plan BRAC University CS and CSE degree courses, trace hard and soft prerequisites, build semester plans, and audit academic progress."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="BRACU CS &amp; CSE Course Sequence Tracker" />
+    <meta
+      name="twitter:description"
+      content="Academic course sequence planner, prerequisite tracker, and analytics for BRAC University CS &amp; CSE programs."
     />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "BRACU CS & CSE Course Sequence Tracker",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "All",
+        "description": "Plan BRAC University CS and CSE degree courses, trace hard and soft prerequisites, build semester plans, and audit academic progress.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
     <script>
       (function () {
         try {
@@ -39,17 +60,27 @@
     </script>
     <link rel="stylesheet" href="/src/styles/main.css" />
   </head>
-  <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <body class="min-h-screen flex flex-col bg-[#F8FAFC] text-[#334155] dark:bg-slate-950 dark:text-slate-100 antialiased">
+    <a
+      href="#mainViewport"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-md focus:bg-[#002147] focus:text-white focus:font-semibold focus:shadow-lg"
+    >
+      Skip to main content
+    </a>
+
     <header
       id="appHeader"
-      class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800"
+      class="sticky top-0 z-30 bg-[#002147] text-white border-b border-[#001633] dark:bg-slate-900/95 dark:backdrop-blur dark:border-slate-800"
     ></header>
 
-    <main id="mainViewport" class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6"></main>
+    <main id="mainViewport" tabindex="-1" class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 focus:outline-none"></main>
 
-    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 mt-8">
-      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-        <span>BRACU CS &amp; CSE Course Sequence Tracker · Academic Planning Workspace</span>
+    <footer class="border-t border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900/60 mt-8">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[13px] sm:text-sm text-[#475569] dark:text-slate-400">
+        <span class="inline-flex items-center gap-2">
+          <span class="w-1.5 h-3.5 rounded-[1px] bg-[#EC008C] dark:bg-blue-500 shrink-0" aria-hidden="true"></span>
+          <span><strong class="font-semibold text-[#0F172A] dark:text-slate-200">BRACU CS &amp; CSE</strong> Course Sequence Tracker · Academic Planning Workspace</span>
+        </span>
         <span>Progress and custom GenEd/Elective codes save automatically in your browser.</span>
       </div>
     </footer>
@@ -61,6 +92,11 @@
 
     <div
       id="confirmModal"
+      class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+    ></div>
+
+    <div
+      id="importModal"
       class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
     ></div>
 

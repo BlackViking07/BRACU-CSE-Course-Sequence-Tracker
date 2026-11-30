@@ -1,72 +1,117 @@
-# BRACU CSE Course Sequence Tracker
+# BRACU CS & CSE Course Sequence Tracker
 
-An elegant, high-fidelity, interactive visual curriculum roadmap designed specifically for Computer Science and Engineering (CSE) students. This single-page web dashboard maps out complex course hierarchies across distinct tracking tracks, allowing students to effortlessly visualize, plan, and log their academic progress in real-time.
+An interactive academic planning tool that helps BRAC University Computer Science (CS) and Computer Science and Engineering (CSE) students explore official course sequences, trace hard and soft prerequisites, plan upcoming semesters, and track degree progress.
 
----
+[Open Live Application](https://bracu-cse-course-tracker.vercel.app/)
 
-## 🚀 Key Features
+## Features
 
-*   **Persistent Visual Prerequisite Engine:** Displays full curriculum paths across a multi-column track architecture.
-   
-    *   🔴 **Solid Crimson Lines:** Hard Prerequisites (HP) that actively lock/unlock advanced course enrollment.
-    *   🔵 **Dotted Teal Lines:** Soft Prerequisites (SP) that offer recommended academic pathways without blocking your progress.
-      
-*   **Path Spotlight / Isolation:** Hovering over any course card dynamically highlights its direct incoming and outgoing prerequisite pathways while beautifully dimming the background lattice for quick scannability.
-  
-*   **Intelligent Hard Prerequisite Validation:** Prevents accidental tracking. Checking a course box requires all hard prerequisites to be completed first; unchecking a core prerequisite automatically runs a cascading reset on all downstream dependents.
-  
-*   **Dynamic Foundation Course Mixer:** A customized modal setup for managing non-credit foundation courses (`MAT092` / `ENG091`). Students who place out can instantly waive them, greying out the nodes and directly unlocking advanced tiers (`MAT110` / `ENG101`).
-  
-*   **Live Credit Analytics:** Dynamically calculates overall program credits completed vs. total remaining, broken down comprehensively by category bars (Program Core, School Core, GenEd, Electives, and Thesis).
-  
-*   **Local Auto-Save Matrix:** Uses modern browser `localStorage` to save all completed statuses and customized typed names instantly. Your tracker state stays private to you and persists perfectly across page refreshes.
+- **12 CS & CSE Sequence Configurations:** Supports both `CS` (11 semesters, 7 program electives) and `CSE` (12 semesters, 2 program electives) across six English and Mathematics placement combinations (`ENG091`, `ENG101`, or direct `ENG102` paired with `MAT092` or `MAT110`).
+- **Interactive Course Roadmap:** Displays semester-by-semester courses with inline SVG prerequisite connectors distinguishing Hard Prerequisites (solid lines) from Soft Prerequisites (dashed advisories), hover and keyboard-focus path spotlighting, search and status filters, zoom controls (`70%`–`145%`, pointer/pinch zoom), drag-to-pan, and a course detail inspector.
+- **Recommended Next Courses & Prerequisite Enforcement:** Highlights courses whose hard prerequisites are satisfied, blocks completing courses with unmet hard prerequisites, and automatically cascades unchecks to dependent courses when an upstream prerequisite is unmarked.
+- **Semester Planner:** Lets students assign remaining courses into target upcoming semesters while enforcing that hard prerequisites are completed or planned in an earlier term, surfacing non-blocking soft prerequisite advisories, and reconciling planned dependencies automatically.
+- **Progress Audit & Analytics:** Provides curriculum summary cards, plain SVG category and semester completion charts, a filterable list of ready-to-take courses, and remaining hard-prerequisite blocker chains.
+- **Total Course & Verified Credit Summaries:** Shows total and remaining curriculum course counts alongside transparent credit totals calculated strictly from verified numeric credits (such as `CSE400` at 4 credits and `0`-credit foundation courses `MAT092`/`ENG091`), flagging unverified courses instead of estimating.
+- **Editable Slots & Foundation Waivers:** Supports custom course codes for generic `GenEd` and `Elective` placeholders and optional `MAT092`/`ENG091` waivers on the `ENG091 + MAT092` track.
+- **Persistent Storage & JSON Backup:** Automatically saves per-track progress in browser `localStorage` (`bracu-course-tracker-v2`, with migration from legacy `cse-tracker-state`) and provides strict schema-validated JSON export and import with a diff preview modal for moving data between domains or browsers.
+- **Light/Dark Themes & Accessible Responsive UI:** Includes a BRACU-inspired light theme and dark theme toggle, mobile-friendly layout, keyboard navigation, modal focus trapping, `prefers-reduced-motion` support, auto-dismissing notifications with an 8-second countdown bar, and offline-ready system fonts.
 
----
+## How to Use
 
-## 🛠️ Tech Stack & Architecture
+1. Open the live application: [https://bracu-cse-course-tracker.vercel.app/](https://bracu-cse-course-tracker.vercel.app/).
+2. Select your degree program (`CS` or `CSE`) in the initial setup wizard (or later in **Profile & Settings**).
+3. Choose your first-semester English and Mathematics placement combination.
+4. Explore the interactive **Course Roadmap** by hovering, focusing, or clicking any course node to inspect prerequisites, unlocked dependents, and custom GenEd/Elective slots.
+5. Mark completed courses to update **Recommended Next Courses**, overall progress, and semester analytics, or switch to the **Planner** tab to map out future semesters.
+6. Visit **Profile & Settings** to export or import your workspace as JSON when backing up or transferring progress across domains.
 
-*   **Frontend:** Pure HTML5 & Semantic Content Containers.
-*   **Styling Engine:** Custom CSS3 variables, responsive layout grids, flexboxes, and micro-interactions optimized for high scannability.
-*   **Graphics Lattice:** Inline Vector SVG (`<svg>`) using dynamically calculated matrix coordinate bindings to map curved paths matching the grid.
-*   **Script Logic:** Lightweight, vanilla ES6+ JavaScript handling state cascades, real-time node validation, and event handling. Completely dependency-free.
+## Technologies Used
 
----
+- **Build Tool:** Vite 6 (`vite`)
+- **Language:** Vanilla JavaScript (ES Modules)
+- **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`)
+- **Visualizations & Icons:** Custom inline SVG charts, prerequisite line overlays, and icon components
+- **Persistence:** Browser `localStorage` with versioned schema migrations (`schemaVersion: 3`) and JSON import/export validation
+- **Testing & Data Validation:** Node.js built-in test runner (`node --test`) and custom curriculum parity validation script
+- **Deployment:** Static build configured for Vercel (`vercel.json`)
 
-## 📂 Getting Started
+## Project Structure
 
-Since this project is completely self-contained within a single file, launching it locally is incredibly straightforward:
+```text
+.
+├── index.html                  # App entry point, metadata, modal/toast containers
+├── package.json                # npm scripts and dependencies
+├── vercel.json                 # Vercel Vite build and dist output configuration
+├── vite.config.js              # Vite configuration (base "/", port 3000)
+├── public/
+│   ├── favicon.svg             # Application icon
+│   └── assets/aistudio/        # Reference curriculum HTML snapshots used for parity checks
+├── scripts/
+│   └── validate-data.mjs       # Validates all 12 sequences and reference parity
+├── src/
+│   ├── data/                   # Pure curriculum data, catalogs, and validation logic
+│   │   ├── constants.js
+│   │   ├── courseCatalog.js
+│   │   ├── csSequences.js
+│   │   ├── cseSequences.js
+│   │   ├── legacyCseGridData.js
+│   │   ├── sequenceService.js
+│   │   └── validateAcademicData.js
+│   ├── styles/
+│   │   └── main.css            # Tailwind v4 setup, offline font stacks, focus & motion rules
+│   └── ui/
+│       ├── app.js              # State wiring, event handling, modal focus & zoom/pan
+│       ├── analyticsHelpers.js # Category, semester, readiness, and blocker-chain calculations
+│       ├── courseHelpers.js    # Eligibility checks, cascade uncheck, verified credit summaries
+│       ├── icons.js            # Inline SVG icon library
+│       ├── notifications.js    # Auto-dismissing toast manager (8s countdown bar)
+│       ├── plannerHelpers.js   # Cross-semester prerequisite checks and plan reconciliation
+│       ├── roadmapLines.js     # Solid (HP) and dashed (SP) SVG connector renderer
+│       ├── storage.js          # Versioned LocalStorage persistence, migrations, JSON validation
+│       └── views/              # Modular view renderers (onboarding, roadmap, planner, progress, settings)
+└── tests/                      # Automated unit and accessibility tests (node --test)
+```
 
-1. Clone this repository to your local machine:
-   ```bash
-   git clone [https://github.com/BlackViking07/BRACU-CSE-Course-Sequence-Tracker.git]
-   ```
+## Local Development
 
-2. Navigate into the directory:
-   ```bash
-   cd BRACU-CSE-Course-Sequence-Tracker
-   ```
+### Prerequisites
 
-3. Open the ```index.html``` file in any modern web browser (Chrome, Firefox, Edge, or Safari):
-   ```bash
-   # Or simply double-click the file in your file explorer
+- Node.js 20+ and npm
 
-   open index.html
-   ```
+### Setup and Commands
 
+```bash
+# Clone the repository
+git clone https://github.com/<your-username>/<your-repo>.git
+cd <your-repo>
 
-## 📝 Usage Guide
+# Install dependencies
+npm install
 
-1. Configure Foundation Courses: Upon your first launch, click the Foundation Courses ⚙ button to toggle your placement requirements for ```MAT092``` and ```ENG091```.
+# Start the development server at http://localhost:3000
+npm run dev
 
-2. Log Completed Courses: Click the checkbox on any course card once you have passed it. The dashboard will automatically calculate your earned credits and reveal downstream courses.
+# Run the automated test suite
+npm test
 
-3. Customize Flexible Nodes: For Program Electives and GenEd slots, click directly into the integrated text box to type in the exact course code you are registered for.
+# Validate all 12 CS and CSE curriculum configurations
+npm run validate
 
-4. Isolate Pathways: Hover your mouse over any complex node (like ```CSE221``` or ```CSE420```) to map and view its specific requirements clearly.
+# Build the production bundle into dist/
+npm run build
 
-5. Clear Local Workspace: Use the armed Reset all progress danger button to securely wipe the browser's ```localStorage``` state and start fresh.
+# Preview the production build locally
+npm run preview
+```
 
+## Academic Information Disclaimer
 
-## 📄 License
+This project is an independent academic planning tool and is not an official BRAC University application. Students should verify course requirements and academic regulations with the university's official sources before making registration decisions.
 
-This project is open-source and available under the MIT License. Feel free to fork, customize, and adapt it for your own university curriculum structures!
+Course credit totals in the interface count only verified numeric credit metadata and explicitly report courses with unverified credits rather than estimating missing values.
+
+## Contributing and License
+
+Contributions, bug fixes, and verified curriculum updates are welcome via pull requests. Before submitting changes, please run `npm run validate`, `npm test`, and `npm run build` to ensure curriculum integrity and tests pass.
+
+This project is licensed under the MIT License. See [LICENSE](./LICENSE) for details.

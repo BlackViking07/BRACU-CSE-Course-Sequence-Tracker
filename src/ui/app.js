@@ -12,11 +12,15 @@ import {
 import { drawRoadmapConnectors } from "./roadmapLines.js";
 import { createNotificationManager } from "./notifications.js";
 import {
+  CURRENT_SCHEMA_VERSION,
+  MAX_IMPORT_BYTES,
+  buildExportPayload,
   getConfigState,
   hasValidProfile,
   loadAppState,
   resetConfigState,
   saveAppState,
+  validateAndPrepareImport,
 } from "./storage.js";
 import { renderOnboardingView } from "./views/onboardingView.js";
 import { renderProgressView } from "./views/progressView.js";
@@ -26,9 +30,21 @@ import {
   syncRoadmapFocusDOM,
 } from "./views/roadmapView.js";
 import { renderSettingsView } from "./views/settingsView.js";
+import { renderPlannerView } from "./views/plannerView.js";
+import {
+  addCourseToPlan,
+  addPlannedSemester,
+  ensurePlanState,
+  moveCourseInPlan,
+  reconcilePlanWithPrerequisites,
+  removeCourseFromPlan,
+  removePlannedSemester,
+} from "./plannerHelpers.js";
+import { createDefaultPlanState } from "./storage.js";
 
 const NAV_ITEMS = [
   { id: "roadmap", label: "Course Roadmap", icon: "sequence" },
+  { id: "planner", label: "Planner", icon: "calendar" },
   { id: "progress", label: "Progress Audit", icon: "progress" },
   { id: "settings", label: "Profile & Settings", icon: "settings" },
 ];
@@ -45,7 +61,19 @@ const uiState = {
   stateFilter: "all",
   showAllLines: false,
   showAllRecommended: false,
+  roadmapZoom: 1,
   resetDialogOpen: false,
+  importPreview: null,
+  lastFocusedElement: null,
+  planner: {
+    targetSemIndex: 0,
+    searchQuery: "",
+    filter: "all_remaining",
+  },
+  progress: {
+    nextFilter: "all",
+    chainFilter: "all",
+  },
   onboarding: {
     active: !hasValidProfile(appState),
     step: 1,
@@ -54,6 +82,16 @@ const uiState = {
     draftName: appState.studentName || "",
   },
 };
+
+function getScrollBehavior() {
+  if (
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+  ) {
+    return "auto";
+  }
+  return "smooth";
+}
 
 let notificationManager = null;
 function getNotificationManager() {
@@ -74,10 +112,15 @@ function showToast(message, tone = "info") {
 
 function applyTheme() {
   const root = document.documentElement;
-  if (appState.theme === "dark") {
+  const isDark = appState.theme === "dark";
+  if (isDark) {
     root.classList.add("dark");
   } else {
     root.classList.remove("dark");
+  }
+  const metaTheme = document.querySelector('meta[name="theme-color"]:not([media])');
+  if (metaTheme) {
+    metaTheme.setAttribute("content", isDark ? "#0f172a" : "#002147");
   }
 }
 
@@ -110,10 +153,10 @@ function renderHeader(sequence) {
     return `
       <button type="button" data-action="navigate" data-view="${item.id}"
         aria-current="${active ? "page" : "false"}"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+        class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-sm sm:text-[15px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
           active
-            ? "bg-[#0f2447] text-white dark:bg-blue-600"
-            : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800"
+            ? "bg-white/12 text-white border-b-2 border-[#0EA5E9] dark:border-b-0 dark:bg-blue-600 font-semibold"
+            : "text-slate-200 hover:text-white hover:bg-white/10 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800"
         }">
         ${icon(item.icon, "w-4 h-4")}
         <span>${item.label}</span>
@@ -126,10 +169,10 @@ function renderHeader(sequence) {
     return `
       <button type="button" data-action="navigate" data-view="${item.id}"
         aria-current="${active ? "page" : "false"}"
-        class="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-semibold rounded-md transition-colors cursor-pointer ${
+        class="min-h-[44px] w-full flex items-center gap-2.5 px-3 py-2.5 text-[15px] font-medium rounded-md transition-colors cursor-pointer ${
           active
-            ? "bg-[#0f2447] text-white dark:bg-blue-600"
-            : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+            ? "bg-[#00529B] text-white ring-1 ring-[#0EA5E9]/50 dark:ring-0 dark:bg-blue-600 font-semibold"
+            : "text-slate-200 hover:bg-white/10 dark:text-slate-200 dark:hover:bg-slate-800"
         }">
         ${icon(item.icon, "w-4 h-4")}
         <span>${item.label}</span>
@@ -138,42 +181,45 @@ function renderHeader(sequence) {
   }).join("");
 
   headerEl.innerHTML = `
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-15 sm:h-16 flex items-center justify-between gap-4">
       <button type="button" data-action="navigate" data-view="roadmap"
-        class="flex items-center gap-2.5 text-left min-w-0 cursor-pointer shrink-0">
-        <span class="w-8 h-8 rounded-md bg-[#0f2447] dark:bg-blue-600 text-white inline-flex items-center justify-center shrink-0">
+        class="min-h-[44px] flex items-center gap-2.5 text-left min-w-0 cursor-pointer shrink-0">
+        <span class="w-8 h-8 rounded-md bg-[#0F172A] border border-white/15 border-b-2 border-b-[#EC008C] dark:border-0 dark:bg-blue-600 text-white inline-flex items-center justify-center shrink-0">
           ${icon("graduation", "w-4 h-4")}
         </span>
-        <span class="font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+        <span class="font-heading font-bold text-base sm:text-[17px] tracking-tight text-white whitespace-nowrap">
           BRACU Course Roadmap
+        </span>
+        <span class="hidden sm:inline-block font-mono text-[11px] font-medium tracking-wide text-[#38BDF8] dark:text-blue-400 pl-2.5 border-l border-white/20 dark:border-slate-700 whitespace-nowrap">
+          CSE
         </span>
       </button>
 
-      <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-1">
+      <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-1.5">
         ${desktopNavHtml}
       </nav>
 
       <div class="flex items-center gap-2 shrink-0">
         <button type="button" data-action="navigate" data-view="settings"
           title="Profile and placement settings"
-          class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600 whitespace-nowrap cursor-pointer">
-          ${icon("user", "w-3.5 h-3.5 text-slate-500 dark:text-slate-400")}
+          class="hidden lg:inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 rounded-md border border-white/15 bg-[#0F172A] text-[13px] font-medium text-slate-100 hover:border-[#0EA5E9] dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-slate-600 whitespace-nowrap cursor-pointer transition-colors">
+          ${icon("user", "w-3.5 h-3.5 text-slate-300 dark:text-slate-400")}
           <span>${profileLabel}</span>
-          <span class="text-slate-400">·</span>
-          <span class="font-mono font-semibold">${escapeHtml(sequence.major)} (${escapeHtml(PLACEMENT_LABELS[sequence.placementCombination])})</span>
+          <span class="text-slate-500 dark:text-slate-400">·</span>
+          <span class="font-mono font-medium text-[#38BDF8] dark:text-slate-200">${escapeHtml(sequence.major)} (${escapeHtml(PLACEMENT_LABELS[sequence.placementCombination])})</span>
         </button>
 
         <button type="button" data-action="toggle-theme"
           aria-label="${appState.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}"
           title="${appState.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}"
-          class="p-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0">
+          class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-white/20 bg-white/10 text-white hover:bg-white/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0">
           ${icon(appState.theme === "dark" ? "sun" : "moon", "w-4 h-4")}
         </button>
 
         <button type="button" data-action="toggle-mobile-menu"
           aria-expanded="${uiState.mobileMenuOpen ? "true" : "false"}"
           aria-label="Toggle navigation menu"
-          class="md:hidden p-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer shrink-0">
+          class="md:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-white/20 bg-white/10 text-white hover:bg-white/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer shrink-0">
           ${icon(uiState.mobileMenuOpen ? "close" : "menu", "w-4 h-4")}
         </button>
       </div>
@@ -181,11 +227,11 @@ function renderHeader(sequence) {
 
     ${
       uiState.mobileMenuOpen
-        ? `<div class="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 space-y-1">
+        ? `<div class="md:hidden border-t border-white/15 bg-[#001836] dark:border-slate-800 dark:bg-slate-900 px-4 py-3 space-y-1">
             ${mobileNavHtml}
-            <div class="pt-2 mt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
+            <div class="pt-2.5 mt-2 border-t border-white/15 dark:border-slate-800 flex items-center justify-between text-[13px] text-slate-300 dark:text-slate-400 px-1">
               <span>${profileLabel}</span>
-              <span class="font-mono font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(sequence.major)} · ${escapeHtml(sequence.label)}</span>
+              <span class="font-mono font-medium text-[#38BDF8] dark:text-slate-200">${escapeHtml(sequence.major)} · ${escapeHtml(sequence.label)}</span>
             </div>
            </div>`
         : ""
@@ -243,38 +289,318 @@ function renderConfirmModal(sequence, configState) {
   modalEl.innerHTML = `
     <div data-action="close-reset-dialog" class="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px]"></div>
     <div role="dialog" aria-modal="true" aria-labelledby="resetDialogTitle"
-      class="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xl p-5 space-y-4">
+      class="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg shadow-xl p-5 space-y-4">
       <div class="flex items-start gap-3">
         <div class="w-9 h-9 rounded-md bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400 inline-flex items-center justify-center shrink-0">
           ${icon("alertTriangle", "w-5 h-5")}
         </div>
         <div class="min-w-0">
-          <h2 id="resetDialogTitle" class="text-base font-bold text-slate-900 dark:text-white">
+          <h2 id="resetDialogTitle" class="font-heading text-lg sm:text-xl font-semibold text-[#0F172A] dark:text-white">
             Reset Track Progress?
           </h2>
-          <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+          <p class="text-sm sm:text-[15px] text-[#334155] dark:text-slate-400 mt-1.5 leading-relaxed">
             This will clear completion data (${completedCount} completed${waivedCount > 0 ? `, ${waivedCount} waived` : ""}) and custom course codes for
-            <span class="font-mono font-semibold text-slate-900 dark:text-slate-100">${escapeHtml(sequence.major)} · ${escapeHtml(sequence.label)}</span>
+            <span class="font-mono font-medium text-[#0F172A] dark:text-slate-100">${escapeHtml(sequence.major)} · ${escapeHtml(sequence.label)}</span>
             only.
           </p>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+          <p class="text-[13px] sm:text-sm text-[#475569] dark:text-slate-400 mt-2 leading-relaxed">
             Progress saved for all other majors and placement combinations will remain untouched.
           </p>
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
         <button type="button" data-action="close-reset-dialog"
-          class="px-3.5 py-2 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer">
+          class="min-h-[44px] px-4 py-2 text-sm font-medium rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#334155] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-700 cursor-pointer">
           Cancel
         </button>
         <button type="button" data-action="confirm-reset-progress"
-          class="px-3.5 py-2 text-xs font-semibold rounded-md bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">
+          class="min-h-[44px] px-4 py-2 text-sm font-medium rounded-md bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">
           Clear Track Progress
         </button>
       </div>
     </div>
   `;
+}
+
+function formatTrackLabel(cfgKey) {
+  const [major, placement] = String(cfgKey).split("+");
+  const pLabel = PLACEMENT_LABELS[placement] || placement || "";
+  return pLabel ? `${major} · ${pLabel}` : cfgKey;
+}
+
+function formatBucketCounts(counts) {
+  const parts = [`${counts.doneCount} done`];
+  if (counts.waivedCount > 0) parts.push(`${counts.waivedCount} waived`);
+  if (counts.textCount > 0) parts.push(`${counts.textCount} custom`);
+  if (counts.plannedCount > 0) parts.push(`${counts.plannedCount} planned`);
+  return parts.join(", ");
+}
+
+function renderImportModal() {
+  const modalEl = document.getElementById("importModal");
+  if (!modalEl) return;
+
+  const pending = uiState.importPreview;
+  if (!pending) {
+    modalEl.classList.add("hidden");
+    modalEl.innerHTML = "";
+    return;
+  }
+
+  const { fileName, sourceSchemaVersion, exportedAt, warnings, preview } = pending;
+  const formattedDate = (() => {
+    try {
+      return new Date(exportedAt).toLocaleString();
+    } catch {
+      return exportedAt;
+    }
+  })();
+
+  const currentProfileText =
+    preview.currentMajor && preview.currentPlacement
+      ? `${preview.currentMajor} · ${PLACEMENT_LABELS[preview.currentPlacement] || preview.currentPlacement}${preview.currentName ? ` (${preview.currentName})` : ""}`
+      : "No active profile";
+
+  const incomingProfileText =
+    preview.incomingMajor && preview.incomingPlacement
+      ? `${preview.incomingMajor} · ${PLACEMENT_LABELS[preview.incomingPlacement] || preview.incomingPlacement}${preview.incomingName ? ` (${preview.incomingName})` : ""}`
+      : "Unconfigured profile (setup required)";
+
+  const trackRowsHtml =
+    preview.trackDiffs.length === 0
+      ? `<p class="text-sm text-[#64748B] dark:text-slate-400 py-2">No saved course progress in either current workspace or imported file.</p>`
+      : `<div class="divide-y divide-[#E2E8F0] dark:divide-slate-800 border border-[#E2E8F0] dark:border-slate-800 rounded-md overflow-hidden">
+          ${preview.trackDiffs
+            .map((row) => {
+              const curText = row.hasCurrent
+                ? formatBucketCounts(row.current)
+                : "Empty";
+              const incText = row.hasIncoming
+                ? formatBucketCounts(row.incoming)
+                : "Cleared (not in import)";
+              const incClass = row.hasIncoming
+                ? "text-[#00529B] dark:text-blue-400 font-medium"
+                : "text-rose-700 dark:text-rose-400 font-medium";
+
+              return `
+                <div class="px-3.5 py-2.5 bg-[#F8FAFC] dark:bg-slate-800/40 text-xs sm:text-[13px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                  <span class="font-mono font-semibold text-[#0F172A] dark:text-slate-100">${escapeHtml(formatTrackLabel(row.key))}</span>
+                  <div class="flex flex-wrap items-center gap-2 font-mono">
+                    <span class="text-[#64748B] dark:text-slate-400">${escapeHtml(curText)}</span>
+                    <span class="text-[#64748B] dark:text-slate-500">→</span>
+                    <span class="${incClass}">${escapeHtml(incText)}</span>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")}
+         </div>`;
+
+  const warningsHtml =
+    warnings.length > 0
+      ? `<div class="rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3.5 space-y-1.5">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-300">
+            ${icon("alertTriangle", "w-4 h-4 shrink-0")}
+            <span>${warnings.length} validation adjustment${warnings.length === 1 ? "" : "s"} applied</span>
+          </div>
+          <ul class="text-xs text-amber-800 dark:text-amber-200 space-y-0.5 list-disc pl-5 max-h-24 overflow-y-auto">
+            ${warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}
+          </ul>
+         </div>`
+      : "";
+
+  modalEl.classList.remove("hidden");
+  modalEl.innerHTML = `
+    <div data-action="close-import-dialog" class="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px]"></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="importDialogTitle"
+      class="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg shadow-xl p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-md bg-sky-50 dark:bg-blue-950/50 border border-[#0EA5E9]/40 dark:border-blue-800 text-[#00529B] dark:text-blue-400 inline-flex items-center justify-center shrink-0">
+            ${icon("upload", "w-5 h-5")}
+          </div>
+          <div class="min-w-0">
+            <h2 id="importDialogTitle" class="font-heading text-lg sm:text-xl font-semibold text-[#0F172A] dark:text-white">
+              Preview &amp; Confirm Import
+            </h2>
+            <p class="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-400 mt-0.5 truncate" title="${escapeHtml(fileName)}">
+              ${escapeHtml(fileName)} · Schema v${sourceSchemaVersion}${sourceSchemaVersion < CURRENT_SCHEMA_VERSION ? ` → v${CURRENT_SCHEMA_VERSION}` : ""} · Exported ${escapeHtml(formattedDate)}
+            </p>
+          </div>
+        </div>
+        <button type="button" data-action="close-import-dialog" aria-label="Close import preview"
+          class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-[#E2E8F0] dark:border-slate-700 text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white cursor-pointer shrink-0">
+          ${icon("close", "w-4 h-4")}
+        </button>
+      </div>
+
+      <p class="text-sm text-[#334155] dark:text-slate-300 leading-relaxed">
+        Applying this backup will <strong class="font-semibold text-[#0F172A] dark:text-white">replace your entire saved workspace</strong> (profile, theme, and all track progress) in this browser.
+      </p>
+
+      <div class="rounded-md border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-800/40 p-3.5 space-y-2 text-xs sm:text-[13px]">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+          <span class="text-[#475569] dark:text-slate-400">Current Profile</span>
+          <span class="font-mono text-[#334155] dark:text-slate-300">${escapeHtml(currentProfileText)}</span>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pt-2 border-t border-[#E2E8F0] dark:border-slate-800">
+          <span class="text-[#475569] dark:text-slate-400">Imported Profile</span>
+          <span class="font-mono font-semibold text-[#00529B] dark:text-blue-400">${escapeHtml(incomingProfileText)}</span>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
+          Track Progress Changes (Current → Imported)
+        </div>
+        ${trackRowsHtml}
+      </div>
+
+      ${warningsHtml}
+
+      <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
+        <button type="button" data-action="close-import-dialog"
+          class="min-h-[44px] px-4 py-2 text-sm font-medium rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#334155] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-700 cursor-pointer">
+          Cancel
+        </button>
+        <button type="button" data-action="confirm-import-progress"
+          class="min-h-[44px] px-4 py-2 text-sm font-medium rounded-md bg-[#00529B] hover:bg-[#003F7A] dark:bg-blue-600 dark:hover:bg-blue-500 text-white cursor-pointer transition-colors">
+          Confirm &amp; Replace Progress
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function clampRoadmapZoom(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 1;
+  return Math.round(Math.max(0.7, Math.min(1.45, num)) * 100) / 100;
+}
+
+function syncRoadmapZoomLayout() {
+  const sizer = document.getElementById("roadmapScaleSizer");
+  const canvas = document.getElementById("roadmapCanvas");
+  if (!sizer || !canvas) return;
+
+  const zoom = uiState.roadmapZoom || 1;
+  canvas.style.transform = `scale(${zoom})`;
+
+  if (Math.abs(zoom - 1) < 0.005) {
+    sizer.style.width = "";
+    sizer.style.height = "";
+    return;
+  }
+
+  const baseW = canvas.offsetWidth;
+  const baseH = canvas.offsetHeight;
+  if (baseW > 0 && baseH > 0) {
+    sizer.style.width = `${Math.ceil(baseW * zoom)}px`;
+    sizer.style.height = `${Math.ceil(baseH * zoom)}px`;
+  }
+}
+
+function applyRoadmapZoomInPlace(nextZoom) {
+  const clamped = clampRoadmapZoom(nextZoom);
+  uiState.roadmapZoom = clamped;
+
+  const resetBtn = document.querySelector('[data-action="roadmap-zoom-reset"]');
+  if (resetBtn) {
+    resetBtn.textContent = `${Math.round(clamped * 100)}%`;
+  }
+  const zoomOutBtn = document.querySelector('[data-action="roadmap-zoom-out"]');
+  if (zoomOutBtn) {
+    zoomOutBtn.disabled = clamped <= 0.7;
+  }
+  const zoomInBtn = document.querySelector('[data-action="roadmap-zoom-in"]');
+  if (zoomInBtn) {
+    zoomInBtn.disabled = clamped >= 1.45;
+  }
+
+  syncRoadmapZoomLayout();
+  redrawLinesForActiveState();
+}
+
+function getActiveModalEl() {
+  for (const id of ["importModal", "confirmModal", "courseDetailModal"]) {
+    const el = document.getElementById(id);
+    if (el && !el.classList.contains("hidden")) {
+      return el;
+    }
+  }
+  return null;
+}
+
+function getFocusableElements(container) {
+  if (!container) return [];
+  const selector = [
+    "button:not([disabled])",
+    "[href]",
+    'input:not([disabled]):not([type="hidden"])',
+    "select:not([disabled])",
+    "textarea:not([disabled])",
+    '[tabindex]:not([tabindex="-1"])',
+  ].join(", ");
+  return Array.from(container.querySelectorAll(selector)).filter(
+    (el) => el.offsetParent !== null || el === document.activeElement,
+  );
+}
+
+function captureFocusBeforeModal() {
+  const active = document.activeElement;
+  if (
+    active &&
+    active instanceof HTMLElement &&
+    !active.closest("#importModal, #confirmModal, #courseDetailModal")
+  ) {
+    uiState.lastFocusedElement = active;
+  }
+}
+
+function focusModalInitialControl(modalId) {
+  requestAnimationFrame(() => {
+    const modal = document.getElementById(modalId);
+    if (!modal || modal.classList.contains("hidden")) return;
+    const dialog = modal.querySelector('[role="dialog"]') || modal;
+    const focusables = getFocusableElements(dialog);
+    if (focusables.length > 0) {
+      focusables[0].focus();
+    } else if (dialog instanceof HTMLElement) {
+      dialog.setAttribute("tabindex", "-1");
+      dialog.focus();
+    }
+  });
+}
+
+function restoreFocusAfterModal() {
+  if (getActiveModalEl()) return;
+  const prev = uiState.lastFocusedElement;
+  uiState.lastFocusedElement = null;
+  if (prev && prev.isConnected && typeof prev.focus === "function") {
+    requestAnimationFrame(() => {
+      prev.focus({ preventScroll: true });
+    });
+  }
+}
+
+function syncModalAccessibilityState() {
+  const hasModal = Boolean(getActiveModalEl());
+  const backgroundRegions = [
+    document.getElementById("appHeader"),
+    document.getElementById("mainViewport"),
+    document.querySelector("footer"),
+  ];
+  backgroundRegions.forEach((el) => {
+    if (!el) return;
+    if (hasModal) {
+      el.setAttribute("aria-hidden", "true");
+      if ("inert" in el) el.inert = true;
+    } else {
+      el.removeAttribute("aria-hidden");
+      if ("inert" in el) el.inert = false;
+    }
+  });
 }
 
 function redrawLinesForActiveState() {
@@ -283,6 +609,7 @@ function redrawLinesForActiveState() {
   const sequence = getActiveSequence();
   const focusCourseId = uiState.selectedCourseId || uiState.hoveredCourseId;
   requestAnimationFrame(() => {
+    syncRoadmapZoomLayout();
     drawRoadmapConnectors({
       sequence,
       focusCourseId,
@@ -300,10 +627,12 @@ function renderApp() {
   const footerEl = document.querySelector("footer");
   const modalEl = document.getElementById("courseDetailModal");
   const confirmModalEl = document.getElementById("confirmModal");
+  const importModalEl = document.getElementById("importModal");
 
   if (uiState.onboarding.active || !hasValidProfile(appState)) {
     uiState.onboarding.active = true;
     uiState.resetDialogOpen = false;
+    uiState.importPreview = null;
     if (headerEl) headerEl.classList.add("hidden");
     if (footerEl) footerEl.classList.add("hidden");
     if (modalEl) {
@@ -313,6 +642,10 @@ function renderApp() {
     if (confirmModalEl) {
       confirmModalEl.classList.add("hidden");
       confirmModalEl.innerHTML = "";
+    }
+    if (importModalEl) {
+      importModalEl.classList.add("hidden");
+      importModalEl.innerHTML = "";
     }
     if (mainEl) {
       mainEl.className = "flex-1 w-full";
@@ -350,6 +683,14 @@ function renderApp() {
   const wasSearchFocused = activeEl && activeEl.id === "courseSearchInput";
   const searchSelStart = wasSearchFocused ? activeEl.selectionStart : null;
   const searchSelEnd = wasSearchFocused ? activeEl.selectionEnd : null;
+  const wasPlannerSearchFocused =
+    activeEl && activeEl.id === "plannerSearchInput";
+  const plannerSearchStart = wasPlannerSearchFocused
+    ? activeEl.selectionStart
+    : null;
+  const plannerSearchEnd = wasPlannerSearchFocused
+    ? activeEl.selectionEnd
+    : null;
 
   if (uiState.activeView === "roadmap") {
     mainEl.innerHTML = renderRoadmapView({
@@ -358,8 +699,18 @@ function renderApp() {
       configState,
       uiState,
     });
+  } else if (uiState.activeView === "planner") {
+    mainEl.innerHTML = renderPlannerView({
+      sequence,
+      configState,
+      plannerUi: uiState.planner,
+    });
   } else if (uiState.activeView === "progress") {
-    mainEl.innerHTML = renderProgressView({ sequence, configState });
+    mainEl.innerHTML = renderProgressView({
+      sequence,
+      configState,
+      progressUi: uiState.progress,
+    });
   } else if (uiState.activeView === "settings") {
     mainEl.innerHTML = renderSettingsView({
       appState,
@@ -371,6 +722,8 @@ function renderApp() {
 
   renderDetailModal(sequence, configState);
   renderConfirmModal(sequence, configState);
+  renderImportModal();
+  syncModalAccessibilityState();
   redrawLinesForActiveState();
 
   if (wasSearchFocused) {
@@ -379,6 +732,17 @@ function renderApp() {
       nextSearch.focus();
       if (searchSelStart !== null && searchSelEnd !== null) {
         nextSearch.setSelectionRange(searchSelStart, searchSelEnd);
+      }
+    }
+  } else if (wasPlannerSearchFocused) {
+    const nextPlannerSearch = document.getElementById("plannerSearchInput");
+    if (nextPlannerSearch) {
+      nextPlannerSearch.focus();
+      if (plannerSearchStart !== null && plannerSearchEnd !== null) {
+        nextPlannerSearch.setSelectionRange(
+          plannerSearchStart,
+          plannerSearchEnd,
+        );
       }
     }
   }
@@ -433,6 +797,29 @@ function handleToggleCourse(courseId, wantDone) {
     showToast(`Also unchecked dependent courses: ${cascadedNames}`, "warn");
   }
 
+  if (result.ok) {
+    const plan = ensurePlanState(configState);
+    const planReconcile = reconcilePlanWithPrerequisites(
+      plan,
+      sequence,
+      configState,
+    );
+    if (planReconcile.cascadedIds.length > 0) {
+      const planCascadedNames = planReconcile.cascadedIds
+        .map((id) =>
+          getCourseDisplayCode(
+            sequence.courseMap[id] || { id, code: id },
+            configState.text,
+          ),
+        )
+        .join(", ");
+      showToast(
+        `Removed dependent courses from Semester Planner: ${planCascadedNames}`,
+        "warn",
+      );
+    }
+  }
+
   saveAppState(appState);
   renderApp();
 }
@@ -441,6 +828,7 @@ function selectCourse(
   courseId,
   { toggleIfSame = false, openModalOnCompact = true, scrollIntoView = false } = {},
 ) {
+  let openedModal = false;
   if (toggleIfSame && uiState.selectedCourseId === courseId) {
     uiState.selectedCourseId = null;
     uiState.detailModalOpen = false;
@@ -449,45 +837,42 @@ function selectCourse(
     uiState.hoveredCourseId = null;
     const isCompact = window.innerWidth < 1280;
     if (openModalOnCompact && isCompact) {
+      captureFocusBeforeModal();
       uiState.detailModalOpen = true;
+      openedModal = true;
     }
   }
   renderApp();
+  if (openedModal) {
+    focusModalInitialControl("courseDetailModal");
+  }
   if (scrollIntoView && uiState.selectedCourseId) {
     requestAnimationFrame(() => {
       const card = document.querySelector(
         `[data-course-card="${uiState.selectedCourseId}"]`,
       );
       if (card) {
-        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.scrollIntoView({ behavior: getScrollBehavior(), block: "center" });
       }
     });
   }
 }
 
 function exportCurrentProgress() {
-  const sequence = getActiveSequence();
-  const configState = getActiveConfigState();
-  const payload = {
-    exportedAt: new Date().toISOString(),
-    major: sequence.major,
-    placement: sequence.placementCombination,
-    label: sequence.label,
-    studentName: appState.studentName || undefined,
-    progress: configState,
-  };
+  const payload = buildExportPayload(appState);
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
     type: "application/json",
   });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
+  const dateStamp = payload.exportedAt.slice(0, 10);
   anchor.href = url;
-  anchor.download = `bracu-${sequence.major.toLowerCase()}-${sequence.placementCombination.toLowerCase()}-progress.json`;
+  anchor.download = `bracu-course-tracker-backup-v${CURRENT_SCHEMA_VERSION}-${dateStamp}.json`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
-  showToast("Progress exported as JSON.");
+  showToast("Full progress backup exported as JSON.", "success");
 }
 
 function bindEvents() {
@@ -553,7 +938,7 @@ function bindEvents() {
         uiState.detailModalOpen = false;
         saveAppState(appState);
         renderApp();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: getScrollBehavior() });
         showToast(
           `Loaded ${major} · ${PLACEMENT_LABELS[placement]} course roadmap.`,
         );
@@ -580,7 +965,7 @@ function bindEvents() {
           draftName: appState.studentName || "",
         };
         renderApp();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: getScrollBehavior() });
         return;
       }
 
@@ -589,7 +974,7 @@ function bindEvents() {
         uiState.mobileMenuOpen = false;
         uiState.detailModalOpen = false;
         renderApp();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: getScrollBehavior() });
         return;
       }
 
@@ -613,6 +998,7 @@ function bindEvents() {
           uiState.selectedCourseId = null;
           uiState.hoveredCourseId = null;
           uiState.detailModalOpen = false;
+          uiState.planner.targetSemIndex = 0;
           saveAppState(appState);
           renderApp();
           showToast(
@@ -631,6 +1017,7 @@ function bindEvents() {
           uiState.selectedCourseId = null;
           uiState.hoveredCourseId = null;
           uiState.detailModalOpen = false;
+          uiState.planner.targetSemIndex = 0;
           saveAppState(appState);
           renderApp();
           showToast(
@@ -663,29 +1050,44 @@ function bindEvents() {
       }
 
       if (action === "clear-selection") {
+        const wasModal = uiState.detailModalOpen;
         uiState.selectedCourseId = null;
         uiState.hoveredCourseId = null;
         uiState.detailModalOpen = false;
         renderApp();
+        if (wasModal) restoreFocusAfterModal();
         return;
       }
 
       if (action === "close-detail-modal") {
         uiState.detailModalOpen = false;
         renderApp();
+        restoreFocusAfterModal();
         return;
       }
 
       if (action === "open-detail-modal") {
         if (uiState.selectedCourseId) {
+          captureFocusBeforeModal();
           uiState.detailModalOpen = true;
           renderApp();
-          requestAnimationFrame(() => {
-            document
-              .querySelector('#courseDetailModal [data-action="close-detail-modal"]')
-              ?.focus();
-          });
+          focusModalInitialControl("courseDetailModal");
         }
+        return;
+      }
+
+      if (action === "roadmap-zoom-in") {
+        applyRoadmapZoomInPlace(uiState.roadmapZoom + 0.15);
+        return;
+      }
+
+      if (action === "roadmap-zoom-out") {
+        applyRoadmapZoomInPlace(uiState.roadmapZoom - 0.15);
+        return;
+      }
+
+      if (action === "roadmap-zoom-reset") {
+        applyRoadmapZoomInPlace(1);
         return;
       }
 
@@ -713,20 +1115,266 @@ function bindEvents() {
         return;
       }
 
+      if (action === "trigger-import-json") {
+        captureFocusBeforeModal();
+        const fileInput = document.getElementById("importProgressInput");
+        if (fileInput) {
+          fileInput.value = "";
+          fileInput.click();
+        }
+        return;
+      }
+
+      if (action === "close-import-dialog") {
+        uiState.importPreview = null;
+        renderApp();
+        restoreFocusAfterModal();
+        return;
+      }
+
+      if (action === "confirm-import-progress") {
+        const pending = uiState.importPreview;
+        if (!pending) return;
+
+        const nextState = pending.appState;
+        appState.schemaVersion = nextState.schemaVersion;
+        appState.onboardingCompleted = nextState.onboardingCompleted;
+        appState.major = nextState.major;
+        appState.placement = nextState.placement;
+        appState.theme = nextState.theme;
+        appState.studentName = nextState.studentName;
+        appState.configs = nextState.configs;
+
+        saveAppState(appState);
+
+        uiState.importPreview = null;
+        uiState.selectedCourseId = null;
+        uiState.hoveredCourseId = null;
+        uiState.detailModalOpen = false;
+        uiState.planner.targetSemIndex = 0;
+        uiState.onboarding = {
+          active: !hasValidProfile(appState),
+          step: 1,
+          draftMajor: appState.major,
+          draftPlacement: appState.placement,
+          draftName: appState.studentName || "",
+        };
+
+        renderApp();
+
+        const trackCount = pending.preview.importedTrackCount;
+        showToast(
+          `Progress imported successfully (${trackCount} track${trackCount === 1 ? "" : "s"} loaded).`,
+          "success",
+        );
+        if (pending.warnings.length > 0) {
+          showToast(
+            `Applied ${pending.warnings.length} validation adjustment${pending.warnings.length === 1 ? "" : "s"} during import.`,
+            "warn",
+          );
+        }
+        return;
+      }
+
+      if (action === "planner-set-target") {
+        const idx = Number.parseInt(actionEl.dataset.semIndex, 10);
+        if (Number.isInteger(idx) && idx >= 0) {
+          uiState.planner.targetSemIndex = idx;
+          renderApp();
+        }
+        return;
+      }
+
+      if (action === "planner-add-semester") {
+        const configState = getActiveConfigState();
+        const plan = ensurePlanState(configState);
+        const created = addPlannedSemester(plan);
+        uiState.planner.targetSemIndex = plan.semesters.length - 1;
+        saveAppState(appState);
+        renderApp();
+        showToast(`Added "${created.label}" to Semester Planner.`);
+        return;
+      }
+
+      if (action === "planner-remove-semester") {
+        const idx = Number.parseInt(actionEl.dataset.semIndex, 10);
+        const sequence = getActiveSequence();
+        const configState = getActiveConfigState();
+        const plan = ensurePlanState(configState);
+        const res = removePlannedSemester(idx, plan, sequence, configState);
+        if (!res.ok) {
+          showToast(res.reason, "warn");
+          return;
+        }
+        if (uiState.planner.targetSemIndex >= plan.semesters.length) {
+          uiState.planner.targetSemIndex = plan.semesters.length - 1;
+        }
+        saveAppState(appState);
+        renderApp();
+        if (res.cascadedIds.length > 0) {
+          const cascadedNames = res.cascadedIds
+            .map((id) =>
+              getCourseDisplayCode(
+                sequence.courseMap[id] || { id, code: id },
+                configState.text,
+              ),
+            )
+            .join(", ");
+          showToast(
+            `Removed ${res.removedLabel} and cascaded dependent planned courses: ${cascadedNames}`,
+            "warn",
+          );
+        } else {
+          showToast(`Removed ${res.removedLabel}.`);
+        }
+        return;
+      }
+
+      if (action === "planner-add-course") {
+        const courseId = actionEl.dataset.courseId;
+        const sequence = getActiveSequence();
+        const configState = getActiveConfigState();
+        const plan = ensurePlanState(configState);
+        const safeIdx = Math.max(
+          0,
+          Math.min(uiState.planner.targetSemIndex, plan.semesters.length - 1),
+        );
+        const res = addCourseToPlan(
+          courseId,
+          safeIdx,
+          plan,
+          sequence,
+          configState,
+        );
+        if (!res.ok) {
+          showToast(res.reason, "error");
+          return;
+        }
+        saveAppState(appState);
+        renderApp();
+        const display = getCourseDisplayCode(
+          sequence.courseMap[courseId] || { id: courseId, code: courseId },
+          configState.text,
+        );
+        if (res.spWarnings.length > 0) {
+          showToast(
+            `Added ${display} to ${plan.semesters[safeIdx].label}. Advisory: ${res.spWarnings.join(" ")}`,
+            "warn",
+          );
+        } else {
+          showToast(
+            `Added ${display} to ${plan.semesters[safeIdx].label}.`,
+            "success",
+          );
+        }
+        return;
+      }
+
+      if (action === "planner-remove-course") {
+        const courseId = actionEl.dataset.courseId;
+        const sequence = getActiveSequence();
+        const configState = getActiveConfigState();
+        const plan = ensurePlanState(configState);
+        const res = removeCourseFromPlan(courseId, plan, sequence, configState);
+        saveAppState(appState);
+        renderApp();
+        const display = getCourseDisplayCode(
+          sequence.courseMap[courseId] || { id: courseId, code: courseId },
+          configState.text,
+        );
+        if (res.cascadedIds.length > 0) {
+          const cascadedNames = res.cascadedIds
+            .map((id) =>
+              getCourseDisplayCode(
+                sequence.courseMap[id] || { id, code: id },
+                configState.text,
+              ),
+            )
+            .join(", ");
+          showToast(
+            `Removed ${display} and cascaded dependent planned courses: ${cascadedNames}`,
+            "warn",
+          );
+        } else {
+          showToast(`Removed ${display} from plan.`);
+        }
+        return;
+      }
+
+      if (action === "planner-move-course") {
+        const courseId = actionEl.dataset.courseId;
+        const targetIdx = Number.parseInt(actionEl.dataset.targetSem, 10);
+        const sequence = getActiveSequence();
+        const configState = getActiveConfigState();
+        const plan = ensurePlanState(configState);
+        const res = moveCourseInPlan(
+          courseId,
+          targetIdx,
+          plan,
+          sequence,
+          configState,
+        );
+        if (!res.ok) {
+          showToast(res.reason, "error");
+          return;
+        }
+        saveAppState(appState);
+        renderApp();
+        const display = getCourseDisplayCode(
+          sequence.courseMap[courseId] || { id: courseId, code: courseId },
+          configState.text,
+        );
+        if (res.cascadedIds.length > 0) {
+          const cascadedNames = res.cascadedIds
+            .map((id) =>
+              getCourseDisplayCode(
+                sequence.courseMap[id] || { id, code: id },
+                configState.text,
+              ),
+            )
+            .join(", ");
+          showToast(
+            `Moved ${display} to ${plan.semesters[targetIdx].label}. Cascaded dependent courses: ${cascadedNames}`,
+            "warn",
+          );
+        }
+        return;
+      }
+
+      if (action === "planner-clear-all") {
+        const configState = getActiveConfigState();
+        configState.plan = createDefaultPlanState();
+        uiState.planner.targetSemIndex = 0;
+        saveAppState(appState);
+        renderApp();
+        showToast("Cleared semester plan for current track.");
+        return;
+      }
+
+      if (action === "progress-next-filter") {
+        uiState.progress.nextFilter = actionEl.dataset.filter || "all";
+        renderApp();
+        return;
+      }
+
+      if (action === "progress-chain-filter") {
+        uiState.progress.chainFilter = actionEl.dataset.filter || "all";
+        renderApp();
+        return;
+      }
+
       if (action === "open-reset-dialog") {
+        captureFocusBeforeModal();
         uiState.resetDialogOpen = true;
         renderApp();
-        requestAnimationFrame(() => {
-          document
-            .querySelector('#confirmModal [data-action="close-reset-dialog"]')
-            ?.focus();
-        });
+        focusModalInitialControl("confirmModal");
         return;
       }
 
       if (action === "close-reset-dialog") {
         uiState.resetDialogOpen = false;
         renderApp();
+        restoreFocusAfterModal();
         return;
       }
 
@@ -736,7 +1384,9 @@ function bindEvents() {
         uiState.selectedCourseId = null;
         uiState.hoveredCourseId = null;
         uiState.detailModalOpen = false;
+        uiState.planner.targetSemIndex = 0;
         renderApp();
+        restoreFocusAfterModal();
         showToast(
           `Cleared progress for ${appState.major} · ${PLACEMENT_LABELS[appState.placement]}.`,
         );
@@ -757,8 +1407,8 @@ function bindEvents() {
     }
   });
 
-  // Smooth hover dependency highlighting without full DOM teardown
-  document.addEventListener("mouseover", (e) => {
+  // Smooth hover & keyboard-focus dependency spotlight without full DOM teardown
+  function updateSpotlightHover(nextCourseId) {
     if (
       uiState.onboarding.active ||
       uiState.activeView !== "roadmap" ||
@@ -766,10 +1416,8 @@ function bindEvents() {
     ) {
       return;
     }
-    const card = e.target.closest("[data-course-card]");
-    const nextHoverId = card ? card.dataset.courseCard : null;
-    if (nextHoverId !== uiState.hoveredCourseId) {
-      uiState.hoveredCourseId = nextHoverId;
+    if (nextCourseId !== uiState.hoveredCourseId) {
+      uiState.hoveredCourseId = nextCourseId;
       const sequence = getActiveSequence();
       const configState = getActiveConfigState();
       syncRoadmapFocusDOM({
@@ -784,33 +1432,82 @@ function bindEvents() {
         showAllLines: uiState.showAllLines,
         showSoftLines: true,
       });
+    }
+  }
+
+  document.addEventListener("mouseover", (e) => {
+    const card = e.target.closest("[data-course-card]");
+    updateSpotlightHover(card ? card.dataset.courseCard : null);
+  });
+
+  document.addEventListener("focusin", (e) => {
+    const card = e.target.closest?.("[data-course-card]");
+    if (card) {
+      updateSpotlightHover(card.dataset.courseCard);
+    }
+  });
+
+  document.addEventListener("focusout", (e) => {
+    const nextCard = e.relatedTarget?.closest?.("[data-course-card]");
+    if (!nextCard && uiState.hoveredCourseId && !uiState.selectedCourseId) {
+      updateSpotlightHover(null);
     }
   });
 
   document.addEventListener("mouseleave", () => {
-    if (
-      !uiState.onboarding.active &&
-      uiState.activeView === "roadmap" &&
-      uiState.hoveredCourseId &&
-      !uiState.selectedCourseId
-    ) {
-      uiState.hoveredCourseId = null;
-      const sequence = getActiveSequence();
-      const configState = getActiveConfigState();
-      syncRoadmapFocusDOM({
-        sequence,
-        configState,
-        focusCourseId: null,
-        searchQuery: uiState.searchQuery,
-      });
-      drawRoadmapConnectors({
-        sequence,
-        focusCourseId: null,
-        showAllLines: uiState.showAllLines,
-        showSoftLines: true,
-      });
-    }
+    updateSpotlightHover(null);
   });
+
+  // Desktop drag-to-pan on empty roadmap viewport canvas
+  let dragPanState = null;
+  document.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.pointerType === "touch") return;
+    const viewport = e.target.closest?.("#roadmapViewport");
+    if (!viewport) return;
+    if (
+      e.target.closest(
+        "[data-course-card], button, input, select, label, a, [data-stop-card-select]",
+      )
+    ) {
+      return;
+    }
+    dragPanState = {
+      viewport,
+      startX: e.clientX,
+      startY: e.clientY,
+      scrollLeft: viewport.scrollLeft,
+      scrollTop: viewport.scrollTop,
+    };
+    viewport.classList.add("cursor-grabbing", "select-none");
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!dragPanState) return;
+    const dx = e.clientX - dragPanState.startX;
+    const dy = e.clientY - dragPanState.startY;
+    dragPanState.viewport.scrollLeft = dragPanState.scrollLeft - dx;
+    dragPanState.viewport.scrollTop = dragPanState.scrollTop - dy;
+  });
+
+  window.addEventListener("pointerup", () => {
+    if (!dragPanState) return;
+    dragPanState.viewport.classList.remove("cursor-grabbing", "select-none");
+    dragPanState = null;
+  });
+
+  // Ctrl / Meta + wheel smooth zoom inside roadmap viewport
+  document.addEventListener(
+    "wheel",
+    (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const viewport = e.target.closest?.("#roadmapViewport");
+      if (!viewport) return;
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 0.1 : -0.1;
+      applyRoadmapZoomInPlace(uiState.roadmapZoom + step);
+    },
+    { passive: false },
+  );
 
   document.addEventListener("change", (e) => {
     const target = e.target;
@@ -828,6 +1525,7 @@ function bindEvents() {
         uiState.selectedCourseId = null;
         uiState.hoveredCourseId = null;
         uiState.detailModalOpen = false;
+        uiState.planner.targetSemIndex = 0;
         saveAppState(appState);
         renderApp();
         showToast(
@@ -837,14 +1535,62 @@ function bindEvents() {
       return;
     }
 
+    if (action === "planner-select-target") {
+      const idx = Number.parseInt(target.value, 10);
+      if (Number.isInteger(idx) && idx >= 0) {
+        uiState.planner.targetSemIndex = idx;
+        renderApp();
+      }
+      return;
+    }
+
+    if (action === "planner-filter") {
+      uiState.planner.filter = target.value;
+      renderApp();
+      return;
+    }
+
     if (action === "filter-state") {
       uiState.stateFilter = target.value;
       renderApp();
       return;
     }
 
+    if (action === "import-progress-file") {
+      const file = target.files?.[0];
+      target.value = "";
+      if (!file) return;
+
+      if (file.size > MAX_IMPORT_BYTES) {
+        showToast("Import failed: file exceeds the 2 MB limit.", "error");
+        return;
+      }
+
+      file
+        .text()
+        .then((rawText) => {
+          const result = validateAndPrepareImport(rawText, appState);
+          if (!result.ok) {
+            showToast(`Import failed: ${result.error}`, "error");
+            return;
+          }
+          uiState.importPreview = {
+            fileName: file.name || "backup.json",
+            ...result,
+          };
+          captureFocusBeforeModal();
+          renderApp();
+          focusModalInitialControl("importModal");
+        })
+        .catch(() => {
+          showToast("Import failed: could not read the selected file.", "error");
+        });
+      return;
+    }
+
     if (action === "toggle-waive") {
       const courseId = target.dataset.courseId;
+      const sequence = getActiveSequence();
       const configState = getActiveConfigState();
       if (target.checked) {
         configState.waived[courseId] = true;
@@ -852,11 +1598,31 @@ function bindEvents() {
       } else {
         delete configState.waived[courseId];
       }
+      const plan = ensurePlanState(configState);
+      const planReconcile = reconcilePlanWithPrerequisites(
+        plan,
+        sequence,
+        configState,
+      );
       saveAppState(appState);
       renderApp();
       showToast(
         `${courseId} ${target.checked ? "waived" : "restored as required"}.`,
       );
+      if (planReconcile.cascadedIds.length > 0) {
+        const cascadedNames = planReconcile.cascadedIds
+          .map((id) =>
+            getCourseDisplayCode(
+              sequence.courseMap[id] || { id, code: id },
+              configState.text,
+            ),
+          )
+          .join(", ");
+        showToast(
+          `Removed dependent courses from Semester Planner: ${cascadedNames}`,
+          "warn",
+        );
+      }
     }
   });
 
@@ -902,6 +1668,32 @@ function bindEvents() {
       return;
     }
 
+    if (action === "planner-search") {
+      uiState.planner.searchQuery = target.value;
+      renderApp();
+      return;
+    }
+
+    if (action === "planner-rename-semester") {
+      const idx = Number.parseInt(target.dataset.semIndex, 10);
+      const configState = getActiveConfigState();
+      const plan = ensurePlanState(configState);
+      const sem = plan.semesters[idx];
+      if (!sem) return;
+      const cleanLabel = target.value.trim().slice(0, 60) || `Planned Sem ${idx + 1}`;
+      sem.label = cleanLabel;
+      saveAppState(appState);
+      const opt = document.querySelector(`#plannerTargetSelect option[value="${idx}"]`);
+      if (opt) {
+        opt.textContent = `${cleanLabel} (${sem.courseIds.length})`;
+      }
+      if (idx === uiState.planner.targetSemIndex) {
+        const pickerTitle = document.getElementById("plannerPickerTargetTitle");
+        if (pickerTitle) pickerTitle.textContent = cleanLabel;
+      }
+      return;
+    }
+
     if (action === "edit-student-name") {
       appState.studentName = target.value;
       saveAppState(appState);
@@ -910,15 +1702,53 @@ function bindEvents() {
   });
 
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") {
+      const activeModal = getActiveModalEl();
+      if (activeModal) {
+        const dialog = activeModal.querySelector('[role="dialog"]') || activeModal;
+        const focusables = getFocusableElements(dialog);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !activeModal.contains(document.activeElement)
+          ) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !activeModal.contains(document.activeElement)
+        ) {
+          e.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+    }
+
     if (e.key === "Escape") {
+      if (uiState.importPreview) {
+        uiState.importPreview = null;
+        renderApp();
+        restoreFocusAfterModal();
+        return;
+      }
       if (uiState.resetDialogOpen) {
         uiState.resetDialogOpen = false;
         renderApp();
+        restoreFocusAfterModal();
         return;
       }
       if (uiState.detailModalOpen) {
         uiState.detailModalOpen = false;
         renderApp();
+        restoreFocusAfterModal();
         return;
       }
       if (uiState.mobileMenuOpen) {
