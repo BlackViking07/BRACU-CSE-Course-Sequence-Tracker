@@ -82,8 +82,8 @@ An interactive academic planning tool that helps BRAC University Computer Scienc
 
 ```bash
 # Clone the repository
-git clone https://github.com/<your-username>/<your-repo>.git
-cd <your-repo>
+git clone https://github.com/BlackViking07/BRACU-CSE-Course-Sequence-Tracker.git
+cd BRACU-CSE-Course-Sequence-Tracker
 
 # Install dependencies
 npm install
