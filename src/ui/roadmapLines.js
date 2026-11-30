@@ -31,9 +31,9 @@ export function drawRoadmapConnectors({
   svg.setAttribute("height", String(height));
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
 
-  const lineHp = getCssVar("--line-hp", "#dc2626");
-  const lineSp = getCssVar("--line-sp", "#d97706");
-  const lineUnlock = getCssVar("--line-unlock", "#059669");
+  const lineHp = getCssVar("--line-hp", "#DC2626");
+  const lineSp = getCssVar("--line-sp", "#D97706");
+  const lineUnlock = getCssVar("--line-unlock", "#6366F1");
 
   svg.innerHTML = `
     <defs>

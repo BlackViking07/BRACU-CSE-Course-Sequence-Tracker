@@ -3,43 +3,131 @@
 
 @layer base {
   :root {
-    --bracu-navy: #002147;
-    --bracu-navy-deep: #001633;
-    --bracu-terminal: #0F172A;
-    --bracu-blue: #00529B;
-    --bracu-blue-hover: #003F7A;
-    --bracu-cyan: #0EA5E9;
-    --bracu-magenta: #EC008C;
-    --surface-page: #F8FAFC;
-    --surface-card: #FFFFFF;
-    --surface-subtle: #F1F5F9;
-    --border-subtle: #E2E8F0;
-    --text-primary: #0F172A;
+    /* Core Surface & Text Tokens (Light Mode) */
+    --bg-canvas: #F5F7FB;
+    --bg-surface: #FFFFFF;
+    --bg-elevated: #F8FAFC;
+    --bg-subtle: #EEF2FF;
+    --border-default: #E2E8F0;
+    --border-strong: #CBD5E1;
+
+    --text-main: #172B4D;
     --text-body: #334155;
-    --text-secondary: #475569;
-    --line-hp: #dc2626;
-    --line-sp: #d97706;
-    --line-unlock: #059669;
+    --text-muted: #64748B;
+
+    /* Brand Primary & Secondary */
+    --color-primary: #2563EB;
+    --color-primary-hover: #1D4ED8;
+    --color-primary-soft: rgba(37, 99, 235, 0.1);
+    --color-secondary: #4F46E5;
+    --color-secondary-hover: #4338CA;
+    --color-secondary-soft: rgba(79, 70, 229, 0.1);
+
+    /* Semantic Status Colors */
+    --status-completed: #16A34A;
+    --status-completed-text: #15803D;
+    --status-completed-bg: rgba(22, 163, 74, 0.08);
+    --status-completed-border: rgba(22, 163, 74, 0.38);
+
+    --status-progress: #2563EB;
+    --status-progress-text: #1D4ED8;
+    --status-progress-bg: rgba(37, 99, 235, 0.08);
+    --status-progress-border: rgba(37, 99, 235, 0.38);
+
+    --status-available: #6366F1;
+    --status-available-text: #4F46E5;
+    --status-available-bg: rgba(99, 102, 241, 0.07);
+    --status-available-border: rgba(99, 102, 241, 0.45);
+
+    --status-locked: #64748B;
+    --status-locked-bg: #F8FAFC;
+    --status-locked-border: #E2E8F0;
+
+    --status-warning: #D97706;
+    --status-warning-text: #B45309;
+    --status-warning-bg: rgba(217, 119, 6, 0.09);
+    --status-warning-border: rgba(217, 119, 6, 0.4);
+
+    --status-blocked: #DC2626;
+    --status-blocked-text: #B91C1C;
+    --status-blocked-bg: rgba(220, 38, 38, 0.08);
+    --status-blocked-border: rgba(220, 38, 38, 0.38);
+
+    /* Roadmap SVG Connectors */
+    --line-hp: #DC2626;
+    --line-sp: #D97706;
+    --line-unlock: #6366F1;
+
+    /* Shadows */
+    --shadow-card: 0 1px 2px rgba(23, 43, 77, 0.04), 0 1px 3px rgba(23, 43, 77, 0.05);
+    --shadow-card-hover: 0 6px 16px -4px rgba(37, 99, 235, 0.12), 0 2px 6px -2px rgba(23, 43, 77, 0.05);
+    --shadow-modal: 0 22px 48px -12px rgba(23, 43, 77, 0.24);
   }
 
   .dark {
-    --bracu-navy: #0f172a;
-    --bracu-navy-deep: #020617;
-    --bracu-blue: #3b82f6;
-    --bracu-accent: #60a5fa;
-    --surface-page: #0b1120;
-    --surface-card: #111827;
-    --surface-subtle: #1e293b;
-    --border-subtle: #1f2937;
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --line-hp: #f87171;
-    --line-sp: #fbbf24;
-    --line-unlock: #34d399;
+    /* Core Surface & Text Tokens (Dark Mode) */
+    --bg-canvas: #0B1220;
+    --bg-surface: #111C2E;
+    --bg-elevated: #1E293B;
+    --bg-subtle: rgba(96, 165, 250, 0.12);
+    --border-default: #334155;
+    --border-strong: #475569;
+
+    --text-main: #F1F5F9;
+    --text-body: #CBD5E1;
+    --text-muted: #94A3B8;
+
+    /* Brand Primary & Secondary */
+    --color-primary: #60A5FA;
+    --color-primary-hover: #3B82F6;
+    --color-primary-soft: rgba(96, 165, 250, 0.16);
+    --color-secondary: #818CF8;
+    --color-secondary-hover: #6366F1;
+    --color-secondary-soft: rgba(129, 140, 248, 0.16);
+
+    /* Semantic Status Colors */
+    --status-completed: #22C55E;
+    --status-completed-text: #4ADE80;
+    --status-completed-bg: rgba(22, 163, 74, 0.16);
+    --status-completed-border: rgba(34, 197, 94, 0.45);
+
+    --status-progress: #60A5FA;
+    --status-progress-text: #60A5FA;
+    --status-progress-bg: rgba(37, 99, 235, 0.18);
+    --status-progress-border: rgba(96, 165, 250, 0.5);
+
+    --status-available: #818CF8;
+    --status-available-text: #A5B4FC;
+    --status-available-bg: rgba(99, 102, 241, 0.18);
+    --status-available-border: rgba(129, 140, 248, 0.55);
+
+    --status-locked: #94A3B8;
+    --status-locked-bg: #0E1728;
+    --status-locked-border: #334155;
+
+    --status-warning: #F59E0B;
+    --status-warning-text: #FBBF24;
+    --status-warning-bg: rgba(217, 119, 6, 0.16);
+    --status-warning-border: rgba(245, 158, 11, 0.45);
+
+    --status-blocked: #EF4444;
+    --status-blocked-text: #FCA5A5;
+    --status-blocked-bg: rgba(220, 38, 38, 0.16);
+    --status-blocked-border: rgba(248, 113, 113, 0.48);
+
+    /* Roadmap SVG Connectors */
+    --line-hp: #F87171;
+    --line-sp: #FBBF24;
+    --line-unlock: #818CF8;
+
+    /* Shadows */
+    --shadow-card: 0 1px 3px rgba(2, 6, 23, 0.45);
+    --shadow-card-hover: 0 8px 20px -4px rgba(2, 6, 23, 0.65);
+    --shadow-modal: 0 24px 54px -12px rgba(2, 6, 23, 0.78);
   }
 
   html {
-    font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    font-family: "Plus Jakarta Sans", "DM Sans", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
     font-size: 16px;
     line-height: 1.55;
     scroll-behavior: smooth;
@@ -48,8 +136,8 @@
   }
 
   body {
-    background-color: var(--surface-page);
-    color: var(--text-body);
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
     overflow-x: hidden;
   }
 
@@ -58,7 +146,7 @@
   h3,
   h4,
   .font-heading {
-    font-family: "Manrope", "Avenir Next", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Manrope", "Plus Jakarta Sans", "Avenir Next", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     text-wrap: balance;
   }
 
@@ -74,17 +162,98 @@
   select:focus-visible,
   textarea:focus-visible,
   [tabindex]:not([tabindex="-1"]):focus-visible {
-    outline: 2px solid #0ea5e9;
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
+}
 
-  .dark a:focus-visible,
-  .dark button:focus-visible,
-  .dark input:focus-visible,
-  .dark select:focus-visible,
-  .dark textarea:focus-visible,
-  .dark [tabindex]:not([tabindex="-1"]):focus-visible {
-    outline-color: #60a5fa;
+@layer components {
+  .ui-surface {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: 0.75rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  .ui-surface-elevated {
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-default);
+    border-radius: 0.625rem;
+  }
+
+  .ui-interactive-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: 0.75rem;
+    box-shadow: var(--shadow-card);
+    transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .ui-interactive-card:hover {
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .ui-btn-primary {
+    background-color: #2563EB;
+    color: #FFFFFF;
+    border: 1px solid transparent;
+    transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .ui-btn-primary:hover:not(:disabled) {
+    background-color: #1D4ED8;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
+  }
+
+  .dark .ui-btn-primary {
+    background-color: #2563EB;
+    color: #FFFFFF;
+  }
+
+  .dark .ui-btn-primary:hover:not(:disabled) {
+    background-color: #3B82F6;
+    box-shadow: 0 2px 10px rgba(96, 165, 250, 0.25);
+  }
+
+  .ui-btn-secondary {
+    background-color: var(--bg-surface);
+    color: var(--text-main);
+    border: 1px solid var(--border-default);
+    transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .ui-btn-secondary:hover:not(:disabled) {
+    background-color: var(--bg-elevated);
+    border-color: var(--color-primary);
+  }
+
+  .ui-input {
+    background-color: var(--bg-elevated);
+    color: var(--text-main);
+    border: 1px solid var(--border-default);
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .ui-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .ui-input:hover {
+    border-color: var(--border-strong);
+  }
+
+  .ui-input:focus {
+    outline: none;
+    background-color: var(--bg-surface);
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px var(--color-primary-soft);
   }
 }
 
@@ -93,7 +262,13 @@
 }
 
 .roadmap-node {
-  transition: opacity 0.16s ease, transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  box-shadow: var(--shadow-card);
+  transition: opacity 0.16s ease, transform 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.roadmap-node:hover {
+  box-shadow: var(--shadow-card-hover);
 }
 
 .roadmap-node-dimmed {
@@ -101,7 +276,7 @@
 }
 
 .roadmap-node-dimmed:hover {
-  opacity: 0.85;
+  opacity: 0.88;
 }
 
 #roadmapViewport {

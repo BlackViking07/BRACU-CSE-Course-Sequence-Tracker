@@ -120,7 +120,7 @@ function applyTheme() {
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]:not([media])');
   if (metaTheme) {
-    metaTheme.setAttribute("content", isDark ? "#0f172a" : "#002147");
+    metaTheme.setAttribute("content", isDark ? "#0B1220" : "#F5F7FB");
   }
 }
 
@@ -147,16 +147,17 @@ function renderHeader(sequence) {
   const profileLabel = appState.studentName.trim()
     ? escapeHtml(appState.studentName.trim())
     : "Student Profile";
+  const isDark = appState.theme === "dark";
 
   const desktopNavHtml = NAV_ITEMS.map((item) => {
     const active = uiState.activeView === item.id;
     return `
       <button type="button" data-action="navigate" data-view="${item.id}"
         aria-current="${active ? "page" : "false"}"
-        class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-sm sm:text-[15px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+        class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
           active
-            ? "bg-white/12 text-white border-b-2 border-[#0EA5E9] dark:border-b-0 dark:bg-blue-600 font-semibold"
-            : "text-slate-200 hover:text-white hover:bg-white/10 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800"
+            ? "bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] shadow-[0_1px_2px_rgba(37,99,235,0.08)] dark:bg-[#1E293B] dark:text-[#60A5FA] dark:border-[#334155] font-semibold"
+            : "text-[#64748B] border border-transparent hover:text-[#172B4D] hover:bg-[#F5F7FB] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] dark:hover:bg-[#1E293B]/60"
         }">
         ${icon(item.icon, "w-4 h-4")}
         <span>${item.label}</span>
@@ -169,10 +170,10 @@ function renderHeader(sequence) {
     return `
       <button type="button" data-action="navigate" data-view="${item.id}"
         aria-current="${active ? "page" : "false"}"
-        class="min-h-[44px] w-full flex items-center gap-2.5 px-3 py-2.5 text-[15px] font-medium rounded-md transition-colors cursor-pointer ${
+        class="min-h-[44px] w-full flex items-center gap-2.5 px-3.5 py-2.5 text-[15px] font-medium rounded-lg transition-colors cursor-pointer ${
           active
-            ? "bg-[#00529B] text-white ring-1 ring-[#0EA5E9]/50 dark:ring-0 dark:bg-blue-600 font-semibold"
-            : "text-slate-200 hover:bg-white/10 dark:text-slate-200 dark:hover:bg-slate-800"
+            ? "bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] dark:bg-[#1E293B] dark:text-[#60A5FA] dark:border-[#334155] font-semibold"
+            : "text-[#172B4D] hover:bg-[#F5F7FB] dark:text-[#F1F5F9] dark:hover:bg-[#1E293B]/70"
         }">
         ${icon(item.icon, "w-4 h-4")}
         <span>${item.label}</span>
@@ -181,16 +182,16 @@ function renderHeader(sequence) {
   }).join("");
 
   headerEl.innerHTML = `
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-15 sm:h-16 flex items-center justify-between gap-4">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <button type="button" data-action="navigate" data-view="roadmap"
-        class="min-h-[44px] flex items-center gap-2.5 text-left min-w-0 cursor-pointer shrink-0">
-        <span class="w-8 h-8 rounded-md bg-[#0F172A] border border-white/15 border-b-2 border-b-[#EC008C] dark:border-0 dark:bg-blue-600 text-white inline-flex items-center justify-center shrink-0">
+        class="min-h-[44px] flex items-center gap-2.5 text-left min-w-0 cursor-pointer shrink-0 group">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#4F46E5] text-white shadow-[0_2px_6px_rgba(37,99,235,0.28)] inline-flex items-center justify-center shrink-0 transition-transform group-hover:scale-[1.03]">
           ${icon("graduation", "w-4 h-4")}
         </span>
-        <span class="font-heading font-bold text-base sm:text-[17px] tracking-tight text-white whitespace-nowrap">
+        <span class="font-heading font-bold text-base sm:text-[17px] tracking-tight text-[#172B4D] dark:text-[#F1F5F9] whitespace-nowrap">
           BRACU Course Roadmap
         </span>
-        <span class="hidden sm:inline-block font-mono text-[11px] font-medium tracking-wide text-[#38BDF8] dark:text-blue-400 pl-2.5 border-l border-white/20 dark:border-slate-700 whitespace-nowrap">
+        <span class="hidden sm:inline-block font-mono text-[11px] font-semibold tracking-wide text-[#4F46E5] dark:text-[#818CF8] pl-2.5 border-l border-[#E2E8F0] dark:border-[#334155] whitespace-nowrap">
           CSE
         </span>
       </button>
@@ -202,24 +203,25 @@ function renderHeader(sequence) {
       <div class="flex items-center gap-2 shrink-0">
         <button type="button" data-action="navigate" data-view="settings"
           title="Profile and placement settings"
-          class="hidden lg:inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 rounded-md border border-white/15 bg-[#0F172A] text-[13px] font-medium text-slate-100 hover:border-[#0EA5E9] dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-slate-600 whitespace-nowrap cursor-pointer transition-colors">
-          ${icon("user", "w-3.5 h-3.5 text-slate-300 dark:text-slate-400")}
+          class="hidden lg:inline-flex min-h-[44px] items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E2E8F0] bg-[#F5F7FB] text-[13px] font-medium text-[#172B4D] hover:border-[#2563EB] hover:bg-white dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F1F5F9] dark:hover:border-[#60A5FA] whitespace-nowrap cursor-pointer transition-all">
+          ${icon("user", "w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]")}
           <span>${profileLabel}</span>
-          <span class="text-slate-500 dark:text-slate-400">·</span>
-          <span class="font-mono font-medium text-[#38BDF8] dark:text-slate-200">${escapeHtml(sequence.major)} (${escapeHtml(PLACEMENT_LABELS[sequence.placementCombination])})</span>
+          <span class="text-[#CBD5E1] dark:text-[#475569]">·</span>
+          <span class="font-mono font-semibold text-[#4F46E5] dark:text-[#818CF8]">${escapeHtml(sequence.major)} (${escapeHtml(PLACEMENT_LABELS[sequence.placementCombination])})</span>
         </button>
 
         <button type="button" data-action="toggle-theme"
-          aria-label="${appState.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}"
-          title="${appState.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}"
-          class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-white/20 bg-white/10 text-white hover:bg-white/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0">
-          ${icon(appState.theme === "dark" ? "sun" : "moon", "w-4 h-4")}
+          aria-label="${isDark ? "Switch to light mode" : "Switch to dark mode"}"
+          title="${isDark ? "Switch to light mode" : "Switch to dark mode"}"
+          class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-lg border border-[#E2E8F0] bg-[#F5F7FB] text-[#172B4D] hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F1F5F9] dark:hover:border-[#60A5FA] dark:hover:text-[#60A5FA] transition-all cursor-pointer shrink-0">
+          ${icon(isDark ? "sun" : "moon", "w-4 h-4")}
+          <span class="hidden xl:inline text-xs font-semibold">${isDark ? "Light" : "Dark"}</span>
         </button>
 
         <button type="button" data-action="toggle-mobile-menu"
           aria-expanded="${uiState.mobileMenuOpen ? "true" : "false"}"
           aria-label="Toggle navigation menu"
-          class="md:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-white/20 bg-white/10 text-white hover:bg-white/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer shrink-0">
+          class="md:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F5F7FB] text-[#172B4D] hover:border-[#2563EB] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F1F5F9] transition-colors cursor-pointer shrink-0">
           ${icon(uiState.mobileMenuOpen ? "close" : "menu", "w-4 h-4")}
         </button>
       </div>
@@ -227,11 +229,11 @@ function renderHeader(sequence) {
 
     ${
       uiState.mobileMenuOpen
-        ? `<div class="md:hidden border-t border-white/15 bg-[#001836] dark:border-slate-800 dark:bg-slate-900 px-4 py-3 space-y-1">
+        ? `<div class="md:hidden border-t border-[#E2E8F0] bg-white dark:border-[#334155] dark:bg-[#111C2E] px-4 py-3 space-y-1.5 shadow-lg">
             ${mobileNavHtml}
-            <div class="pt-2.5 mt-2 border-t border-white/15 dark:border-slate-800 flex items-center justify-between text-[13px] text-slate-300 dark:text-slate-400 px-1">
+            <div class="pt-2.5 mt-2 border-t border-[#E2E8F0] dark:border-[#334155] flex items-center justify-between text-[13px] text-[#64748B] dark:text-[#94A3B8] px-1">
               <span>${profileLabel}</span>
-              <span class="font-mono font-medium text-[#38BDF8] dark:text-slate-200">${escapeHtml(sequence.major)} · ${escapeHtml(sequence.label)}</span>
+              <span class="font-mono font-semibold text-[#4F46E5] dark:text-[#818CF8]">${escapeHtml(sequence.major)} · ${escapeHtml(sequence.label)}</span>
             </div>
            </div>`
         : ""
@@ -255,9 +257,9 @@ function renderDetailModal(sequence, configState) {
 
   modalEl.classList.remove("hidden");
   modalEl.innerHTML = `
-    <div data-action="close-detail-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px]"></div>
+    <div data-action="close-detail-modal" class="fixed inset-0 bg-[#0B1220]/65 backdrop-blur-[2px]"></div>
     <div role="dialog" aria-modal="true" aria-label="Course details for ${escapeHtml(selectedCourse.code)}"
-      class="relative z-10 w-full max-w-md max-h-[88vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xl">
+      class="relative z-10 w-full max-w-md max-h-[88vh] overflow-y-auto bg-white dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#334155] rounded-xl shadow-[var(--shadow-modal)]">
       ${renderCourseDetailsPanel({
         course: selectedCourse,
         sequence,
@@ -287,35 +289,35 @@ function renderConfirmModal(sequence, configState) {
 
   modalEl.classList.remove("hidden");
   modalEl.innerHTML = `
-    <div data-action="close-reset-dialog" class="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px]"></div>
+    <div data-action="close-reset-dialog" class="fixed inset-0 bg-[#0B1220]/65 backdrop-blur-[2px]"></div>
     <div role="dialog" aria-modal="true" aria-labelledby="resetDialogTitle"
-      class="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg shadow-xl p-5 space-y-4">
+      class="relative z-10 w-full max-w-md bg-white dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#334155] rounded-xl shadow-[var(--shadow-modal)] p-5 space-y-4">
       <div class="flex items-start gap-3">
-        <div class="w-9 h-9 rounded-md bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400 inline-flex items-center justify-center shrink-0">
+        <div class="w-10 h-10 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/30 text-[#DC2626] dark:text-[#FCA5A5] inline-flex items-center justify-center shrink-0">
           ${icon("alertTriangle", "w-5 h-5")}
         </div>
         <div class="min-w-0">
-          <h2 id="resetDialogTitle" class="font-heading text-lg sm:text-xl font-semibold text-[#0F172A] dark:text-white">
+          <h2 id="resetDialogTitle" class="font-heading text-lg sm:text-xl font-semibold text-[#172B4D] dark:text-[#F1F5F9]">
             Reset Track Progress?
           </h2>
-          <p class="text-sm sm:text-[15px] text-[#334155] dark:text-slate-400 mt-1.5 leading-relaxed">
+          <p class="text-sm sm:text-[15px] text-[#334155] dark:text-[#CBD5E1] mt-1.5 leading-relaxed">
             This will clear completion data (${completedCount} completed${waivedCount > 0 ? `, ${waivedCount} waived` : ""}) and custom course codes for
-            <span class="font-mono font-medium text-[#0F172A] dark:text-slate-100">${escapeHtml(sequence.major)} · ${escapeHtml(sequence.label)}</span>
+            <span class="font-mono font-semibold text-[#172B4D] dark:text-[#F1F5F9]">${escapeHtml(sequence.major)} · ${escapeHtml(sequence.label)}</span>
             only.
           </p>
-          <p class="text-[13px] sm:text-sm text-[#475569] dark:text-slate-400 mt-2 leading-relaxed">
+          <p class="text-[13px] sm:text-sm text-[#64748B] dark:text-[#94A3B8] mt-2 leading-relaxed">
             Progress saved for all other majors and placement combinations will remain untouched.
           </p>
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
+      <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E2E8F0] dark:border-[#334155]">
         <button type="button" data-action="close-reset-dialog"
-          class="min-h-[44px] px-4 py-2 text-sm font-medium rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#334155] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-700 cursor-pointer">
+          class="ui-btn-secondary min-h-[44px] px-4 py-2 text-sm font-medium rounded-lg cursor-pointer">
           Cancel
         </button>
         <button type="button" data-action="confirm-reset-progress"
-          class="min-h-[44px] px-4 py-2 text-sm font-medium rounded-md bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">
+          class="min-h-[44px] px-4 py-2 text-sm font-semibold rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors cursor-pointer">
           Clear Track Progress
         </button>
       </div>
@@ -369,8 +371,8 @@ function renderImportModal() {
 
   const trackRowsHtml =
     preview.trackDiffs.length === 0
-      ? `<p class="text-sm text-[#64748B] dark:text-slate-400 py-2">No saved course progress in either current workspace or imported file.</p>`
-      : `<div class="divide-y divide-[#E2E8F0] dark:divide-slate-800 border border-[#E2E8F0] dark:border-slate-800 rounded-md overflow-hidden">
+      ? `<p class="text-sm text-[#64748B] dark:text-[#94A3B8] py-2">No saved course progress in either current workspace or imported file.</p>`
+      : `<div class="divide-y divide-[#E2E8F0] dark:divide-[#334155] border border-[#E2E8F0] dark:border-[#334155] rounded-lg overflow-hidden">
           ${preview.trackDiffs
             .map((row) => {
               const curText = row.hasCurrent
@@ -380,15 +382,15 @@ function renderImportModal() {
                 ? formatBucketCounts(row.incoming)
                 : "Cleared (not in import)";
               const incClass = row.hasIncoming
-                ? "text-[#00529B] dark:text-blue-400 font-medium"
-                : "text-rose-700 dark:text-rose-400 font-medium";
+                ? "text-[#2563EB] dark:text-[#60A5FA] font-semibold"
+                : "text-[#DC2626] dark:text-[#FCA5A5] font-semibold";
 
               return `
-                <div class="px-3.5 py-2.5 bg-[#F8FAFC] dark:bg-slate-800/40 text-xs sm:text-[13px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
-                  <span class="font-mono font-semibold text-[#0F172A] dark:text-slate-100">${escapeHtml(formatTrackLabel(row.key))}</span>
+                <div class="px-3.5 py-2.5 bg-[#F5F7FB] dark:bg-[#1E293B] text-xs sm:text-[13px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                  <span class="font-mono font-semibold text-[#172B4D] dark:text-[#F1F5F9]">${escapeHtml(formatTrackLabel(row.key))}</span>
                   <div class="flex flex-wrap items-center gap-2 font-mono">
-                    <span class="text-[#64748B] dark:text-slate-400">${escapeHtml(curText)}</span>
-                    <span class="text-[#64748B] dark:text-slate-500">→</span>
+                    <span class="text-[#64748B] dark:text-[#94A3B8]">${escapeHtml(curText)}</span>
+                    <span class="text-[#64748B] dark:text-[#94A3B8]">→</span>
                     <span class="${incClass}">${escapeHtml(incText)}</span>
                   </div>
                 </div>
@@ -399,12 +401,12 @@ function renderImportModal() {
 
   const warningsHtml =
     warnings.length > 0
-      ? `<div class="rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3.5 space-y-1.5">
-          <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-300">
+      ? `<div class="rounded-lg border border-[#D97706]/40 dark:border-[#F59E0B]/40 bg-amber-50 dark:bg-[#D97706]/15 p-3.5 space-y-1.5">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#B45309] dark:text-[#FBBF24]">
             ${icon("alertTriangle", "w-4 h-4 shrink-0")}
             <span>${warnings.length} validation adjustment${warnings.length === 1 ? "" : "s"} applied</span>
           </div>
-          <ul class="text-xs text-amber-800 dark:text-amber-200 space-y-0.5 list-disc pl-5 max-h-24 overflow-y-auto">
+          <ul class="text-xs text-[#92400E] dark:text-amber-200 space-y-0.5 list-disc pl-5 max-h-24 overflow-y-auto">
             ${warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}
           </ul>
          </div>`
@@ -412,46 +414,46 @@ function renderImportModal() {
 
   modalEl.classList.remove("hidden");
   modalEl.innerHTML = `
-    <div data-action="close-import-dialog" class="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px]"></div>
+    <div data-action="close-import-dialog" class="fixed inset-0 bg-[#0B1220]/65 backdrop-blur-[2px]"></div>
     <div role="dialog" aria-modal="true" aria-labelledby="importDialogTitle"
-      class="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg shadow-xl p-5 space-y-4">
+      class="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#334155] rounded-xl shadow-[var(--shadow-modal)] p-5 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-start gap-3 min-w-0">
-          <div class="w-9 h-9 rounded-md bg-sky-50 dark:bg-blue-950/50 border border-[#0EA5E9]/40 dark:border-blue-800 text-[#00529B] dark:text-blue-400 inline-flex items-center justify-center shrink-0">
+          <div class="w-10 h-10 rounded-lg bg-[#2563EB]/10 dark:bg-[#60A5FA]/15 border border-[#2563EB]/25 dark:border-[#60A5FA]/35 text-[#2563EB] dark:text-[#60A5FA] inline-flex items-center justify-center shrink-0">
             ${icon("upload", "w-5 h-5")}
           </div>
           <div class="min-w-0">
-            <h2 id="importDialogTitle" class="font-heading text-lg sm:text-xl font-semibold text-[#0F172A] dark:text-white">
+            <h2 id="importDialogTitle" class="font-heading text-lg sm:text-xl font-semibold text-[#172B4D] dark:text-[#F1F5F9]">
               Preview &amp; Confirm Import
             </h2>
-            <p class="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-400 mt-0.5 truncate" title="${escapeHtml(fileName)}">
+            <p class="text-xs sm:text-[13px] text-[#64748B] dark:text-[#94A3B8] mt-0.5 truncate" title="${escapeHtml(fileName)}">
               ${escapeHtml(fileName)} · Schema v${sourceSchemaVersion}${sourceSchemaVersion < CURRENT_SCHEMA_VERSION ? ` → v${CURRENT_SCHEMA_VERSION}` : ""} · Exported ${escapeHtml(formattedDate)}
             </p>
           </div>
         </div>
         <button type="button" data-action="close-import-dialog" aria-label="Close import preview"
-          class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-[#E2E8F0] dark:border-slate-700 text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white cursor-pointer shrink-0">
+          class="ui-btn-secondary min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg cursor-pointer shrink-0">
           ${icon("close", "w-4 h-4")}
         </button>
       </div>
 
-      <p class="text-sm text-[#334155] dark:text-slate-300 leading-relaxed">
-        Applying this backup will <strong class="font-semibold text-[#0F172A] dark:text-white">replace your entire saved workspace</strong> (profile, theme, and all track progress) in this browser.
+      <p class="text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
+        Applying this backup will <strong class="font-semibold text-[#172B4D] dark:text-[#F1F5F9]">replace your entire saved workspace</strong> (profile, theme, and all track progress) in this browser.
       </p>
 
-      <div class="rounded-md border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-800/40 p-3.5 space-y-2 text-xs sm:text-[13px]">
+      <div class="rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F5F7FB] dark:bg-[#1E293B] p-3.5 space-y-2 text-xs sm:text-[13px]">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-          <span class="text-[#475569] dark:text-slate-400">Current Profile</span>
-          <span class="font-mono text-[#334155] dark:text-slate-300">${escapeHtml(currentProfileText)}</span>
+          <span class="text-[#64748B] dark:text-[#94A3B8]">Current Profile</span>
+          <span class="font-mono text-[#172B4D] dark:text-[#CBD5E1]">${escapeHtml(currentProfileText)}</span>
         </div>
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pt-2 border-t border-[#E2E8F0] dark:border-slate-800">
-          <span class="text-[#475569] dark:text-slate-400">Imported Profile</span>
-          <span class="font-mono font-semibold text-[#00529B] dark:text-blue-400">${escapeHtml(incomingProfileText)}</span>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pt-2 border-t border-[#E2E8F0] dark:border-[#334155]">
+          <span class="text-[#64748B] dark:text-[#94A3B8]">Imported Profile</span>
+          <span class="font-mono font-semibold text-[#2563EB] dark:text-[#60A5FA]">${escapeHtml(incomingProfileText)}</span>
         </div>
       </div>
 
       <div class="space-y-2">
-        <div class="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
+        <div class="text-xs font-semibold tracking-wide text-[#64748B] dark:text-[#94A3B8]">
           Track Progress Changes (Current → Imported)
         </div>
         ${trackRowsHtml}
@@ -459,13 +461,13 @@ function renderImportModal() {
 
       ${warningsHtml}
 
-      <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
+      <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E2E8F0] dark:border-[#334155]">
         <button type="button" data-action="close-import-dialog"
-          class="min-h-[44px] px-4 py-2 text-sm font-medium rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#334155] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-700 cursor-pointer">
+          class="ui-btn-secondary min-h-[44px] px-4 py-2 text-sm font-medium rounded-lg cursor-pointer">
           Cancel
         </button>
         <button type="button" data-action="confirm-import-progress"
-          class="min-h-[44px] px-4 py-2 text-sm font-medium rounded-md bg-[#00529B] hover:bg-[#003F7A] dark:bg-blue-600 dark:hover:bg-blue-500 text-white cursor-pointer transition-colors">
+          class="ui-btn-primary min-h-[44px] px-4 py-2 text-sm font-semibold rounded-lg cursor-pointer">
           Confirm &amp; Replace Progress
         </button>
       </div>

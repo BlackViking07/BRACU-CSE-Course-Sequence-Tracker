@@ -6,12 +6,12 @@ import {
 } from "./courseHelpers.js";
 
 const CATEGORY_SVG_COLORS = Object.freeze({
-  program: { light: "#002147", dark: "#94A3B8" },
-  school: { light: "#00529B", dark: "#60A5FA" },
+  program: { light: "#2563EB", dark: "#60A5FA" },
+  school: { light: "#4F46E5", dark: "#818CF8" },
   gened: { light: "#D97706", dark: "#FBBF24" },
-  "gened-nc": { light: "#64748B", dark: "#FACC15" },
-  elective: { light: "#0EA5E9", dark: "#34D399" },
-  thesis: { light: "#EC008C", dark: "#FB7185" },
+  "gened-nc": { light: "#64748B", dark: "#94A3B8" },
+  elective: { light: "#0D9488", dark: "#2DD4BF" },
+  thesis: { light: "#7C3AED", dark: "#A78BFA" },
 });
 
 /**

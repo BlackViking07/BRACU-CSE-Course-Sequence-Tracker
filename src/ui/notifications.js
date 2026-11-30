@@ -5,27 +5,27 @@ const NOTIFICATION_EXIT_MS = 180;
 
 const TONE_STYLES = Object.freeze({
   info: {
-    card: "bg-[#002147] text-white border-[#00529B] dark:bg-slate-800 dark:border-slate-700",
-    track: "bg-[#001633] dark:bg-slate-950/70",
-    bar: "bg-[#0EA5E9] dark:bg-blue-400",
-    closeBtn: "text-sky-200 hover:text-white hover:bg-white/10",
+    card: "bg-[#172B4D] text-[#F1F5F9] border-[#2563EB] dark:bg-[#1E293B] dark:border-[#60A5FA]/60",
+    track: "bg-[#0B1220]/70",
+    bar: "bg-[#60A5FA]",
+    closeBtn: "text-blue-200 hover:text-white hover:bg-white/10",
   },
   warn: {
-    card: "bg-amber-950 text-amber-50 border-amber-700",
-    track: "bg-amber-900/60",
-    bar: "bg-amber-400",
+    card: "bg-[#78350F] text-[#FEF3C7] border-[#D97706] dark:bg-[#451A03] dark:border-[#F59E0B]/70",
+    track: "bg-black/30",
+    bar: "bg-[#FBBF24]",
     closeBtn: "text-amber-200 hover:text-white hover:bg-white/10",
   },
   error: {
-    card: "bg-rose-950 text-rose-50 border-rose-700",
-    track: "bg-rose-900/60",
-    bar: "bg-rose-400",
-    closeBtn: "text-rose-200 hover:text-white hover:bg-white/10",
+    card: "bg-[#7F1D1D] text-[#FEE2E2] border-[#DC2626] dark:bg-[#450A0A] dark:border-[#EF4444]/70",
+    track: "bg-black/30",
+    bar: "bg-[#F87171]",
+    closeBtn: "text-red-200 hover:text-white hover:bg-white/10",
   },
   success: {
-    card: "bg-emerald-950 text-emerald-50 border-emerald-700",
-    track: "bg-emerald-900/60",
-    bar: "bg-emerald-400",
+    card: "bg-[#14532D] text-[#DCFCE7] border-[#16A34A] dark:bg-[#052E16] dark:border-[#22C55E]/70",
+    track: "bg-black/30",
+    bar: "bg-[#4ADE80]",
     closeBtn: "text-emerald-200 hover:text-white hover:bg-white/10",
   },
 });
