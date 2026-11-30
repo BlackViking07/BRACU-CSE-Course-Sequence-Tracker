@@ -515,3 +515,86 @@ export function computeSequenceCreditSummary(sequence) {
     missingCount: 0,
   };
 }
+
+/**
+ * Computes completed credits for the active sequence strictly from verified numeric
+ * credit metadata across completed/waived trackable courses.
+ */
+export function computeCompletedCreditSummary(sequence, configState) {
+  if (!sequence || !Array.isArray(sequence.semesters)) {
+    return {
+      completedCourseCount: 0,
+      verifiedCredits: 0,
+      verifiedCourseCount: 0,
+      unverifiedCourseCount: 0,
+      status: "verified",
+      compactLabel: "0 Credits Completed",
+      tooltip: "0 completed courses",
+    };
+  }
+
+  const seenIds = new Set();
+  let completedCourseCount = 0;
+  let verifiedCredits = 0;
+  let verifiedCourseCount = 0;
+  let unverifiedCourseCount = 0;
+
+  for (const semEntry of sequence.semesters) {
+    for (const course of semEntry.courses || []) {
+      if (!course || seenIds.has(course.id)) continue;
+      seenIds.add(course.id);
+
+      if (course.isOptionalDeferred || course.isMilestone) continue;
+      if (!isCourseDone(course.id, configState)) continue;
+
+      completedCourseCount += 1;
+
+      if (
+        course.creditVerified === true &&
+        typeof course.credits === "number" &&
+        Number.isFinite(course.credits)
+      ) {
+        verifiedCredits += course.credits;
+        verifiedCourseCount += 1;
+      } else {
+        unverifiedCourseCount += 1;
+      }
+    }
+  }
+
+  if (completedCourseCount === 0) {
+    return {
+      completedCourseCount: 0,
+      verifiedCredits: 0,
+      verifiedCourseCount: 0,
+      unverifiedCourseCount: 0,
+      status: "verified",
+      compactLabel: "0 Credits Completed",
+      tooltip: "0 completed courses (0 credits completed)",
+    };
+  }
+
+  if (unverifiedCourseCount === 0) {
+    const unit = verifiedCredits === 1 ? "Credit" : "Credits";
+    return {
+      completedCourseCount,
+      verifiedCredits,
+      verifiedCourseCount,
+      unverifiedCourseCount: 0,
+      status: "verified",
+      compactLabel: `${verifiedCredits} ${unit} Completed`,
+      tooltip: `Verified credit sum across ${completedCourseCount} completed course(s)`,
+    };
+  }
+
+  return {
+    completedCourseCount,
+    verifiedCredits,
+    verifiedCourseCount,
+    unverifiedCourseCount,
+    status: "partial",
+    compactLabel: `${verifiedCredits} Verified Credits Completed (${unverifiedCourseCount} unverified)`,
+    tooltip: `Sums strictly verified numeric credits (${verifiedCredits} cr) across completed courses; ${unverifiedCourseCount} completed course(s) have unverified credits in reference data`,
+  };
+}
+

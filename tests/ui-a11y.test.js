@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { MAJOR_LIST, PLACEMENT_LIST } from "../src/data/constants.js";
 import { getCourseSequence } from "../src/data/sequenceService.js";
+import { computeCompletedCreditSummary } from "../src/ui/courseHelpers.js";
 import { createInitialAppState, getConfigState } from "../src/ui/storage.js";
 import { renderRoadmapView } from "../src/ui/views/roadmapView.js";
 import { renderPlannerView } from "../src/ui/views/plannerView.js";
@@ -122,3 +123,50 @@ test("rendered views include >= 44px touch targets, non-color-only legend, zoom 
   });
   assert.match(onboardingHtml, /min-w-\[44px\] min-h-\[44px\]/);
 });
+
+test("roadmap summary completed credits accurately reflects completed verified courses without fabricating unverified credits", () => {
+  const appState = createInitialAppState();
+  const seq = getCourseSequence("CSE", "ENG101_MAT110");
+  const cfg = getConfigState(appState, "CSE", "ENG101_MAT110");
+
+  const emptySummary = computeCompletedCreditSummary(seq, cfg);
+  assert.equal(emptySummary.completedCourseCount, 0);
+  assert.equal(emptySummary.verifiedCredits, 0);
+  assert.equal(emptySummary.compactLabel, "0 Credits Completed");
+
+  const initialHtml = renderRoadmapView({
+    appState,
+    sequence: seq,
+    configState: cfg,
+    uiState: {
+      selectedCourseId: null,
+      hoveredCourseId: null,
+      searchQuery: "",
+      stateFilter: "all",
+      showAllLines: false,
+      showAllRecommended: false,
+      roadmapZoom: 1,
+    },
+  });
+  assert.equal(initialHtml.includes("0 Credits Completed"), false);
+
+  // Only verified CSE400 completed
+  cfg.done.CSE400 = true;
+  const thesisOnly = computeCompletedCreditSummary(seq, cfg);
+  assert.equal(thesisOnly.completedCourseCount, 1);
+  assert.equal(thesisOnly.verifiedCredits, 4);
+  assert.equal(thesisOnly.unverifiedCourseCount, 0);
+  assert.equal(thesisOnly.compactLabel, "4 Credits Completed");
+
+  // Completing an unverified course flags it transparently rather than guessing 3 credits
+  cfg.done.CSE110 = true;
+  const mixedSummary = computeCompletedCreditSummary(seq, cfg);
+  assert.equal(mixedSummary.completedCourseCount, 2);
+  assert.equal(mixedSummary.verifiedCredits, 4);
+  assert.equal(mixedSummary.unverifiedCourseCount, 1);
+  assert.equal(
+    mixedSummary.compactLabel,
+    "4 Verified Credits Completed (1 unverified)",
+  );
+});
+

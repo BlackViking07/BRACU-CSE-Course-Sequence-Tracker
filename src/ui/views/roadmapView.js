@@ -506,14 +506,6 @@ export function renderRoadmapView({
             <span>Total</span>
             <span class="text-slate-500" aria-hidden="true">·</span>
             <span class="font-semibold tabular-nums text-[#38BDF8]">${metrics.totalTrackable} Courses</span>
-            <span class="text-slate-500" aria-hidden="true">·</span>
-            <span class="tabular-nums ${
-              creditSummary.status === "verified"
-                ? "font-semibold text-[#38BDF8]"
-                : creditSummary.status === "unverified"
-                  ? "text-amber-300"
-                  : "text-slate-300"
-            }">${escapeHtml(creditSummary.compactLabel)}</span>
           </div>
         </div>
         <span class="w-1.5 h-6 rounded-[1px] bg-[#0EA5E9] hidden sm:block shrink-0" aria-hidden="true"></span>
