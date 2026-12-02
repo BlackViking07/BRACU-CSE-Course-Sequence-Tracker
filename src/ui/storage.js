@@ -1,8 +1,10 @@
 import {
   MAJORS,
-  MAJOR_LIST,
   PLACEMENT_COMBINATIONS,
-  PLACEMENT_LIST,
+  getAllConfigPairs,
+  getPlacementsForMajor,
+  isValidMajorPlacementPair,
+  majorUsesPlacementChoice,
   normalizeMajor,
   normalizePlacementCombination,
 } from "../data/constants.js";
@@ -11,13 +13,19 @@ import { getCourseSequence } from "../data/sequenceService.js";
 
 export const APP_STORAGE_KEY = "bracu-course-tracker-v2";
 export const LEGACY_STORAGE_KEY = "cse-tracker-state";
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 5;
 export const EXPORT_APP_ID = "bracu-course-tracker";
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
-const VALID_CONFIG_KEYS = new Set(
-  MAJOR_LIST.flatMap((m) => PLACEMENT_LIST.map((p) => `${m}+${p}`)),
-);
+let pendingMigrationNotice = null;
+
+export function consumePendingMigrationNotice() {
+  const notice = pendingMigrationNotice;
+  pendingMigrationNotice = null;
+  return notice;
+}
+
+const VALID_CONFIG_KEYS = new Set(getAllConfigPairs().map((pair) => pair.key));
 
 const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -129,6 +137,7 @@ function sanitizeTextBucket(bucket, applyLegacyMap = false) {
   return clean;
 }
 
+
 function getDefaultTheme() {
   try {
     if (
@@ -144,6 +153,83 @@ function getDefaultTheme() {
   return "light";
 }
 
+function sanitizeLastPlacements(raw) {
+  if (!isPlainObject(raw)) {
+    return {};
+  }
+  const clean = {};
+  Object.entries(raw).forEach(([rawMajor, rawPlacement]) => {
+    if (!isSafeKey(rawMajor)) return;
+    const m = normalizeMajor(rawMajor);
+    const p = normalizePlacementCombination(rawPlacement);
+    if (m && p && isValidMajorPlacementPair(m, p)) {
+      clean[m] = p;
+    }
+  });
+  return clean;
+}
+
+export function rememberPlacement(appState, major, placement) {
+  if (!isPlainObject(appState)) return;
+  const m = normalizeMajor(major);
+  const p = normalizePlacementCombination(placement);
+  if (!m || !p || !isValidMajorPlacementPair(m, p)) return;
+  if (!isPlainObject(appState.lastPlacements)) {
+    appState.lastPlacements = {};
+  }
+  appState.lastPlacements[m] = p;
+}
+
+function hasNonEmptyConfigProgress(cfg) {
+  if (!isPlainObject(cfg)) return false;
+  if (Object.values(cfg.done || {}).some((v) => v === true)) return true;
+  if (Object.values(cfg.waived || {}).some((v) => v === true)) return true;
+  if (Object.values(cfg.text || {}).some((v) => typeof v === "string" && v.trim().length > 0)) {
+    return true;
+  }
+  return Array.isArray(cfg.plan?.semesters)
+    ? cfg.plan.semesters.some((s) => Array.isArray(s?.courseIds) && s.courseIds.length > 0)
+    : false;
+}
+
+function hasLegacyEeeProgress(cfg) {
+  if (hasNonEmptyConfigProgress(cfg)) return true;
+  if (
+    isPlainObject(cfg?.electiveGroups) &&
+    Object.values(cfg.electiveGroups).some(
+      (v) => typeof v === "string" && v.trim().length > 0,
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function getSavedPlacementForMajor(appState, major) {
+  const m = normalizeMajor(major);
+  if (!m) return null;
+  if (!majorUsesPlacementChoice(m)) {
+    return getPlacementsForMajor(m)[0] || null;
+  }
+
+  const remembered = normalizePlacementCombination(appState?.lastPlacements?.[m]);
+  if (remembered && isValidMajorPlacementPair(m, remembered)) {
+    return remembered;
+  }
+
+  // Fallback for migrated backups: find a placement config for this major that actually has saved progress
+  if (isPlainObject(appState?.configs)) {
+    for (const p of getPlacementsForMajor(m)) {
+      const cfg = appState.configs[`${m}+${p}`];
+      if (hasNonEmptyConfigProgress(cfg)) {
+        return p;
+      }
+    }
+  }
+
+  return null;
+}
+
 export function createInitialAppState() {
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -152,6 +238,7 @@ export function createInitialAppState() {
     placement: null,
     theme: getDefaultTheme(),
     studentName: "",
+    lastPlacements: {},
     configs: {},
   };
 }
@@ -161,7 +248,10 @@ export function hasValidProfile(appState) {
   const validMajor = normalizeMajor(appState.major);
   const validPlacement = normalizePlacementCombination(appState.placement);
   return Boolean(
-    appState.onboardingCompleted === true && validMajor && validPlacement,
+    appState.onboardingCompleted === true &&
+      validMajor &&
+      validPlacement &&
+      isValidMajorPlacementPair(validMajor, validPlacement),
   );
 }
 
@@ -266,6 +356,49 @@ export const MIGRATIONS = Object.freeze([
       };
     },
   },
+  {
+    fromVersion: 3,
+    toVersion: 4,
+    description:
+      "Support per-major placement configurations while preserving all existing CS and CSE progress, plans, and preferences.",
+    migrate(rawV3) {
+      if (!isPlainObject(rawV3)) {
+        return createInitialAppState();
+      }
+      return {
+        ...rawV3,
+        schemaVersion: 4,
+      };
+    },
+  },
+  {
+    fromVersion: 4,
+    toVersion: 5,
+    description:
+      "Reset EEE+STANDARD progress for the updated BSEEE V3 curriculum while preserving all CS and CSE progress, plans, and preferences.",
+    migrate(rawV4) {
+      if (!isPlainObject(rawV4)) {
+        return createInitialAppState();
+      }
+      const eeeKey = `${MAJORS.EEE}+${PLACEMENT_COMBINATIONS.STANDARD}`;
+      const nextConfigs = {};
+      if (isPlainObject(rawV4.configs)) {
+        Object.entries(rawV4.configs).forEach(([cfgKey, cfgVal]) => {
+          if (cfgKey === eeeKey) {
+            return;
+          }
+          if (isSafeKey(cfgKey) && isPlainObject(cfgVal)) {
+            nextConfigs[cfgKey] = { ...cfgVal };
+          }
+        });
+      }
+      return {
+        ...rawV4,
+        schemaVersion: 5,
+        configs: nextConfigs,
+      };
+    },
+  },
 ]);
 
 export function migrateAppState(rawState, fromVersion) {
@@ -325,8 +458,16 @@ function sanitizeAppState(parsed) {
   const validPlacement = normalizePlacementCombination(parsed.placement);
   const explicitCompleted = parsed.onboardingCompleted !== false;
   const isProfileValid = Boolean(
-    explicitCompleted && validMajor && validPlacement,
+    explicitCompleted &&
+      validMajor &&
+      validPlacement &&
+      isValidMajorPlacementPair(validMajor, validPlacement),
   );
+
+  const lastPlacements = sanitizeLastPlacements(parsed.lastPlacements);
+  if (isProfileValid && !lastPlacements[validMajor]) {
+    lastPlacements[validMajor] = validPlacement;
+  }
 
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -335,6 +476,7 @@ function sanitizeAppState(parsed) {
     placement: isProfileValid ? validPlacement : null,
     theme,
     studentName,
+    lastPlacements,
     configs,
   };
 }
@@ -360,7 +502,20 @@ export function loadAppState(
           : 1;
         let upgraded = parsed;
         if (detectedVersion >= 0 && detectedVersion < CURRENT_SCHEMA_VERSION) {
-          upgraded = migrateAppState(parsed, detectedVersion).state;
+          const migrationResult = migrateAppState(parsed, detectedVersion);
+          upgraded = migrationResult.state;
+          const ranV4ToV5 = migrationResult.appliedMigrations.some(
+            (m) => m.fromVersion === 4 && m.toVersion === 5,
+          );
+          const eeeKey = `${MAJORS.EEE}+${PLACEMENT_COMBINATIONS.STANDARD}`;
+          if (
+            ranV4ToV5 &&
+            (hasLegacyEeeProgress(parsed.configs?.[eeeKey]) ||
+              normalizeMajor(parsed.major) === MAJORS.EEE)
+          ) {
+            pendingMigrationNotice =
+              "EEE curriculum updated to BSEEE V3, EEE progress was reset.";
+          }
         }
         return sanitizeAppState(upgraded);
       }
@@ -494,6 +649,7 @@ function validateStrictBucket({
 
   return clean;
 }
+
 
 function validateStrictPlan({
   rawPlan,
@@ -724,7 +880,7 @@ export function validateAndPrepareImport(rawJsonText, currentAppState) {
       if (!normalizedMajor) {
         return {
           ok: false,
-          error: `Invalid major "${String(candidateState.major)}". Expected CS or CSE.`,
+          error: `Invalid major "${String(candidateState.major)}". Expected CS, CSE, or EEE.`,
         };
       }
     }
@@ -746,8 +902,21 @@ export function validateAndPrepareImport(rawJsonText, currentAppState) {
     }
 
     if (
+      normalizedMajor &&
+      normalizedPlacement &&
+      !isValidMajorPlacementPair(normalizedMajor, normalizedPlacement)
+    ) {
+      return {
+        ok: false,
+        error: `Invalid major and placement pair "${normalizedMajor} + ${normalizedPlacement}".`,
+      };
+    }
+
+    if (
       candidateState.onboardingCompleted === true &&
-      (!normalizedMajor || !normalizedPlacement)
+      (!normalizedMajor ||
+        !normalizedPlacement ||
+        !isValidMajorPlacementPair(normalizedMajor, normalizedPlacement))
     ) {
       return {
         ok: false,
@@ -787,6 +956,15 @@ export function validateAndPrepareImport(rawJsonText, currentAppState) {
     assertNoUnsafeKeys(candidateState.configs, "appState.configs");
 
     const warnings = [];
+    const eeeKey = `${MAJORS.EEE}+${PLACEMENT_COMBINATIONS.STANDARD}`;
+    if (
+      parsed.schemaVersion < 5 &&
+      hasLegacyEeeProgress(parsed.appState.configs?.[eeeKey])
+    ) {
+      warnings.push(
+        "Reset legacy EEE progress from older backup for BSEEE V3 compatibility.",
+      );
+    }
     const cleanConfigs = {};
 
     for (const [cfgKey, cfgVal] of Object.entries(candidateState.configs)) {
@@ -828,6 +1006,14 @@ export function validateAndPrepareImport(rawJsonText, currentAppState) {
         courseMap: sequence.courseMap,
         warnings,
       });
+      if (
+        isPlainObject(cfgVal.electiveGroups) &&
+        Object.keys(cfgVal.electiveGroups).length > 0
+      ) {
+        warnings.push(
+          `Ignored legacy electiveGroups field from ${cfgKey} (removed in BSEEE V3).`,
+        );
+      }
       const cleanPlan = validateStrictPlan({
         rawPlan: cfgVal.plan,
         cfgKey,
@@ -845,10 +1031,34 @@ export function validateAndPrepareImport(rawJsonText, currentAppState) {
       };
     }
 
+    if (candidateState.lastPlacements !== undefined) {
+      if (!isPlainObject(candidateState.lastPlacements)) {
+        return {
+          ok: false,
+          error: "Invalid appState.lastPlacements: expected an object.",
+        };
+      }
+      assertNoUnsafeKeys(candidateState.lastPlacements, "appState.lastPlacements");
+      for (const [mKey, pVal] of Object.entries(candidateState.lastPlacements)) {
+        const m = normalizeMajor(mKey);
+        const p = normalizePlacementCombination(pVal);
+        if (!m || !p || !isValidMajorPlacementPair(m, p)) {
+          return {
+            ok: false,
+            error: `Invalid lastPlacements entry "${mKey}: ${String(pVal)}".`,
+          };
+        }
+      }
+    }
+
     const explicitCompleted = candidateState.onboardingCompleted !== false;
     const isProfileValid = Boolean(
       explicitCompleted && normalizedMajor && normalizedPlacement,
     );
+    const cleanLastPlacements = sanitizeLastPlacements(candidateState.lastPlacements);
+    if (isProfileValid && !cleanLastPlacements[normalizedMajor]) {
+      cleanLastPlacements[normalizedMajor] = normalizedPlacement;
+    }
 
     const preparedAppState = {
       schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -865,6 +1075,7 @@ export function validateAndPrepareImport(rawJsonText, currentAppState) {
         typeof candidateState.studentName === "string"
           ? candidateState.studentName.slice(0, 100)
           : "",
+      lastPlacements: cleanLastPlacements,
       configs: cleanConfigs,
     };
 

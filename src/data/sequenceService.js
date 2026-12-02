@@ -2,11 +2,17 @@ import {
   CATEGORIES,
   MAJORS,
   MAJOR_LIST,
-  PLACEMENT_LIST,
+  getAllConfigPairs,
+  getPlacementsForMajor,
+  isValidMajorPlacementPair,
   normalizeMajor,
   normalizePlacementCombination,
 } from "./constants.js";
-import { CS_COURSE_CATALOG, CSE_COURSE_CATALOG } from "./courseCatalog.js";
+import {
+  CS_COURSE_CATALOG,
+  CSE_COURSE_CATALOG,
+  EEE_COURSE_CATALOG,
+} from "./courseCatalog.js";
 import {
   CS_PLACEMENT_HP_OVERRIDES,
   CS_PLACEMENT_SEQUENCES,
@@ -19,6 +25,12 @@ import {
   CSE_PREREQUISITES,
   CSE_PROGRAM_META,
 } from "./cseSequences.js";
+import {
+  EEE_PLACEMENT_HP_OVERRIDES,
+  EEE_PLACEMENT_SEQUENCES,
+  EEE_PREREQUISITES,
+  EEE_PROGRAM_META,
+} from "./eeeSequences.js";
 
 const PROGRAM_REGISTRY = Object.freeze({
   [MAJORS.CS]: {
@@ -35,11 +47,30 @@ const PROGRAM_REGISTRY = Object.freeze({
     placementOverrides: CSE_PLACEMENT_HP_OVERRIDES,
     sequences: CSE_PLACEMENT_SEQUENCES,
   },
+  [MAJORS.EEE]: {
+    meta: EEE_PROGRAM_META,
+    catalog: EEE_COURSE_CATALOG,
+    prerequisites: EEE_PREREQUISITES,
+    placementOverrides: EEE_PLACEMENT_HP_OVERRIDES,
+    sequences: EEE_PLACEMENT_SEQUENCES,
+  },
 });
+
+export function getProgramMeta(major) {
+  const canonical = normalizeMajor(major);
+  if (!canonical || !PROGRAM_REGISTRY[canonical]) {
+    return null;
+  }
+  return PROGRAM_REGISTRY[canonical].meta;
+}
+
+export function getAllProgramMeta() {
+  return MAJOR_LIST.map((m) => PROGRAM_REGISTRY[m].meta);
+}
 
 /**
  * Generates a hydrated, self-contained course sequence for a given
- * major ("CS" | "CSE") and placementCombination ("ENG091_MAT092", etc.).
+ * major ("CS" | "CSE" | "EEE") and placementCombination ("ENG091_MAT092", "STANDARD", etc.).
  */
 export function getCourseSequence(major, placementCombination) {
   const canonicalMajor = normalizeMajor(major);
@@ -50,9 +81,12 @@ export function getCourseSequence(major, placementCombination) {
   }
 
   const canonicalPlacement = normalizePlacementCombination(placementCombination);
-  if (!canonicalPlacement) {
+  if (
+    !canonicalPlacement ||
+    !isValidMajorPlacementPair(canonicalMajor, canonicalPlacement)
+  ) {
     throw new Error(
-      `Unsupported placement combination "${placementCombination}". Expected one of: ${PLACEMENT_LIST.join(", ")}.`,
+      `Unsupported placement combination "${placementCombination}" for major "${canonicalMajor}". Expected one of: ${getPlacementsForMajor(canonicalMajor).join(", ")}.`,
     );
   }
 
@@ -95,11 +129,16 @@ export function getCourseSequence(major, placementCombination) {
         excludeFromTotal: !!meta.excludeFromTotal,
         isMilestone: !!meta.isMilestone,
         isOptionalDeferred: !!meta.isOptionalDeferred,
+        isElective: meta.cat === "elective",
         semester: semEntry.sem,
         hp,
         sp,
       };
 
+      if (Object.prototype.hasOwnProperty.call(meta, "title")) {
+        courseObj.title = meta.title ?? null;
+        courseObj.titleVerified = Boolean(meta.titleVerified);
+      }
       if (hp.length > 0 && program.prerequisites.hpLabels[courseId]) {
         courseObj.hpLabel = program.prerequisites.hpLabels[courseId];
       }
@@ -153,10 +192,15 @@ export function getCourseSequence(major, placementCombination) {
     id: rawSeq.id,
     major: canonicalMajor,
     programTitle: program.meta.title,
+    programMeta: program.meta,
+    usesPlacementChoice: Boolean(program.meta.usesPlacementChoice),
     placementCombination: canonicalPlacement,
     label: rawSeq.label,
     totalSemesters: program.meta.totalSemesters,
     electiveCount: program.meta.electiveCount,
+    hasPrerequisites: Object.values(courseMap).some(
+      (c) => (c.hp && c.hp.length > 0) || (c.sp && c.sp.length > 0),
+    ),
     semesters,
     courseMap,
     prerequisites: {
@@ -175,24 +219,14 @@ export function getCourseSequence(major, placementCombination) {
 }
 
 /**
- * Returns metadata identifiers for all 12 valid (major, placementCombination) pairs.
+ * Returns metadata identifiers for all 13 valid (major, placementCombination) pairs.
  */
 export function listAvailableConfigurations() {
-  const configs = [];
-  for (const major of MAJOR_LIST) {
-    for (const placementCombination of PLACEMENT_LIST) {
-      configs.push({
-        key: `${major}+${placementCombination}`,
-        major,
-        placementCombination,
-      });
-    }
-  }
-  return configs;
+  return getAllConfigPairs();
 }
 
 /**
- * Returns all 12 hydrated sequence objects.
+ * Returns all 13 hydrated sequence objects.
  */
 export function getAllCourseSequences() {
   return listAvailableConfigurations().map(({ major, placementCombination }) =>

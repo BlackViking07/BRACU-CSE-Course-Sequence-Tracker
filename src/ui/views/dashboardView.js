@@ -1,8 +1,10 @@
 import {
   MAJOR_LIST,
   PLACEMENT_LABELS,
-  PLACEMENT_LIST,
+  getPlacementsForMajor,
+  majorUsesPlacementChoice,
 } from "../../data/constants.js";
+import { getProgramMeta } from "../../data/sequenceService.js";
 import { icon } from "../icons.js";
 import {
   computeSequenceMetrics,
@@ -28,23 +30,32 @@ export function renderDashboardView({
     ? `, ${escapeHtml(appState.studentName.trim())}`
     : "";
 
+  const usesPlacement = majorUsesPlacementChoice(appState.major);
+  const hasPrereqEdges = sequence.hasPrerequisites !== false;
+
   const majorOptionsHtml = MAJOR_LIST.map((m) => {
     const active = m === appState.major;
+    const meta = getProgramMeta(m);
+    const label = meta ? `${m} (${meta.totalSemesters} Semesters)` : m;
     return `<button type="button" data-action="set-major" data-major="${m}" class="px-3.5 py-2 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
       active
         ? "bg-[#0f2447] text-white border-[#0f2447] dark:bg-blue-600 dark:border-blue-600"
         : "bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-800"
-    }">${m === "CS" ? "CS (11 Semesters)" : "CSE (12 Semesters)"}</button>`;
+    }">${escapeHtml(label)}</button>`;
   }).join("");
 
-  const placementOptionsHtml = PLACEMENT_LIST.map((p) => {
-    const active = p === appState.placement;
-    return `<button type="button" data-action="set-placement" data-placement="${p}" class="px-3 py-2 text-xs font-mono font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
-      active
-        ? "bg-blue-50 text-blue-800 border-blue-600 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-400"
-        : "bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-800"
-    }">${escapeHtml(PLACEMENT_LABELS[p])}</button>`;
-  }).join("");
+  const placementOptionsHtml = usesPlacement
+    ? getPlacementsForMajor(appState.major)
+        .map((p) => {
+          const active = p === appState.placement;
+          return `<button type="button" data-action="set-placement" data-placement="${p}" class="px-3 py-2 text-xs font-mono font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+            active
+              ? "bg-blue-50 text-blue-800 border-blue-600 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-400"
+              : "bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-800"
+          }">${escapeHtml(PLACEMENT_LABELS[p])}</button>`;
+        })
+        .join("")
+    : "";
 
   const semesterRowsHtml = metrics.semesters
     .map((sem) => {
@@ -94,7 +105,11 @@ export function renderDashboardView({
   const readyPreviewHtml =
     metrics.readyNow.length === 0
       ? `<div class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">
-           All prerequisite-unlocked courses in this configuration are completed.
+           ${
+             hasPrereqEdges
+               ? "All prerequisite-unlocked courses in this configuration are completed."
+               : "All courses in this curriculum sequence are marked completed."
+           }
          </div>`
       : `<div class="divide-y divide-slate-200 dark:divide-slate-800">
           ${metrics.readyNow
@@ -127,13 +142,17 @@ export function renderDashboardView({
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div class="space-y-1.5">
             <div class="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
-              BRAC University · Department of Computer Science &amp; Engineering
+              BRAC University · ${escapeHtml(sequence.programMeta?.department || "School of Engineering")}
             </div>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
               Welcome back${greetingName}
             </h1>
             <p class="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-              Track your semester-by-semester progress for <span class="font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(sequence.programTitle)}</span> with <span class="font-mono font-medium text-slate-800 dark:text-slate-200">${escapeHtml(sequence.label)}</span> placement.
+              Track your semester-by-semester progress for <span class="font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(sequence.programTitle)}</span>${
+                usesPlacement
+                  ? ` with <span class="font-mono font-medium text-slate-800 dark:text-slate-200">${escapeHtml(sequence.label)}</span> placement`
+                  : ""
+              }.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -151,7 +170,7 @@ export function renderDashboardView({
         </div>
 
         <!-- Program & Placement Quick Configuration -->
-        <div class="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 ${usesPlacement ? "lg:grid-cols-2" : ""} gap-5">
           <div>
             <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
               Selected Program
@@ -160,14 +179,18 @@ export function renderDashboardView({
               ${majorOptionsHtml}
             </div>
           </div>
-          <div>
-            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-              Placement Combination (ENG + MAT)
-            </div>
-            <div class="flex flex-wrap gap-2">
-              ${placementOptionsHtml}
-            </div>
-          </div>
+          ${
+            usesPlacement
+              ? `<div>
+                   <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                     Placement Combination (ENG + MAT)
+                   </div>
+                   <div class="flex flex-wrap gap-2">
+                     ${placementOptionsHtml}
+                   </div>
+                 </div>`
+              : ""
+          }
         </div>
       </section>
 
@@ -217,7 +240,7 @@ export function renderDashboardView({
 
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5">
           <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            <span>Unlocked &amp; Ready</span>
+            <span>${hasPrereqEdges ? "Unlocked &amp; Ready" : "Available Now"}</span>
             ${icon("unlock", "w-4 h-4 text-blue-600 dark:text-blue-400")}
           </div>
           <div class="mt-2 flex items-baseline gap-2">
@@ -225,7 +248,7 @@ export function renderDashboardView({
             <span class="text-xs text-slate-500 dark:text-slate-400">available now</span>
           </div>
           <div class="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            Hard prerequisites satisfied
+            ${hasPrereqEdges ? "Hard prerequisites satisfied" : "Available in curriculum"}
           </div>
         </div>
       </section>
@@ -251,7 +274,11 @@ export function renderDashboardView({
           <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
             <div>
               <h2 class="text-base font-bold text-slate-900 dark:text-white">Ready to Take</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Courses with all HP requirements met</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${
+                hasPrereqEdges
+                  ? "Courses with all HP requirements met"
+                  : "Courses from your curriculum not yet completed"
+              }</p>
             </div>
             <span class="text-xs font-mono tabular-nums text-blue-700 dark:text-blue-400 font-semibold">${metrics.readyNow.length}</span>
           </div>

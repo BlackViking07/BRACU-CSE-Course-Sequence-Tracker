@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { MAJOR_LIST, PLACEMENT_LIST } from "../src/data/constants.js";
+import { getAllConfigPairs } from "../src/data/constants.js";
 import { getCourseSequence } from "../src/data/sequenceService.js";
 import { computeCompletedCreditSummary } from "../src/ui/courseHelpers.js";
 import { createInitialAppState, getConfigState } from "../src/ui/storage.js";
@@ -58,8 +58,7 @@ test("rendered views include >= 44px touch targets, non-color-only legend, zoom 
   const appState = createInitialAppState();
   appState.onboardingCompleted = true;
 
-  for (const major of MAJOR_LIST) {
-    for (const placement of PLACEMENT_LIST) {
+  for (const { major, placementCombination: placement } of getAllConfigPairs()) {
       const sequence = getCourseSequence(major, placement);
       const configState = getConfigState(appState, major, placement);
 
@@ -80,8 +79,14 @@ test("rendered views include >= 44px touch targets, non-color-only legend, zoom 
       assert.match(roadmapHtml, /data-action="roadmap-zoom-out"/);
       assert.match(roadmapHtml, /data-action="roadmap-zoom-reset"/);
       assert.match(roadmapHtml, /data-action="roadmap-zoom-in"/);
-      assert.match(roadmapHtml, /HP \(Solid\)/);
-      assert.match(roadmapHtml, /SP \(Dashed\)/);
+      if (sequence.hasPrerequisites) {
+        assert.match(roadmapHtml, /HP \(Solid\)/);
+        assert.match(roadmapHtml, /SP \(Dashed\)/);
+      } else {
+        assert.equal(roadmapHtml.includes("HP (Solid)"), false);
+        assert.equal(roadmapHtml.includes("SP (Dashed)"), false);
+        assert.match(roadmapHtml, /data-v3-prereq-notice="true"/);
+      }
       assert.match(roadmapHtml, /min-w-\[44px\] min-h-\[44px\]/);
 
       const progressHtml = renderProgressView({
@@ -91,7 +96,6 @@ test("rendered views include >= 44px touch targets, non-color-only legend, zoom 
       });
       assert.equal(progressHtml.includes("dark:fill-slate-500"), false);
       assert.match(progressHtml, /min-h-\[44px\]/);
-    }
   }
 
   const cseSeq = getCourseSequence("CSE", "ENG101_MAT110");

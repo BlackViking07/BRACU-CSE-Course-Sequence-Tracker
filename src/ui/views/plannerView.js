@@ -1,3 +1,4 @@
+import { majorUsesPlacementChoice } from "../../data/constants.js";
 import { icon } from "../icons.js";
 import {
   formatCreditsLabel,
@@ -49,6 +50,12 @@ export function renderPlannerView({
   plannerUi,
 }) {
   const plan = ensurePlanState(configState);
+  const hasPrereqEdges = Boolean(
+    sequence.hasPrerequisites ??
+      Object.values(sequence.courseMap || {}).some(
+        (c) => (c.hp && c.hp.length > 0) || (c.sp && c.sp.length > 0),
+      ),
+  );
   const semesters = plan.semesters;
   const safeTargetIdx = Math.max(
     0,
@@ -81,7 +88,11 @@ export function renderPlannerView({
       <div class="bg-gradient-to-br from-[#172B4D] to-[#312E81] dark:from-[#1E293B] dark:to-[#0E1728] text-white px-4 sm:px-5 py-4 xl:min-w-[380px] flex items-center justify-between gap-3 border-b xl:border-b-0 xl:border-r border-[#334155]">
         <div class="min-w-0">
           <div class="font-heading text-sm sm:text-[15px] font-semibold text-white truncate">
-            Semester Planner · ${escapeHtml(sequence.major)} (${escapeHtml(sequence.label)})
+            Semester Planner · ${escapeHtml(sequence.major)}${
+              majorUsesPlacementChoice(sequence.major)
+                ? ` (${escapeHtml(sequence.label)})`
+                : ""
+            }
           </div>
           <div class="font-mono text-xs text-slate-300 mt-0.5 truncate">
             <span class="text-[#93C5FD] font-semibold">${overall.semesterCount} ${overall.semesterCount === 1 ? "term" : "terms"}</span>
@@ -179,10 +190,14 @@ export function renderPlannerView({
                             ${escapeHtml(creditBadge.text)}
                           </span>
                         </div>
-                        <div class="text-xs text-[#15803D] dark:text-[#4ADE80] font-medium inline-flex items-center gap-1">
-                          ${icon("check", "w-3.5 h-3.5 shrink-0")}
-                          <span>${escapeHtml(hpLabelText)}</span>
-                        </div>
+                        ${
+                          hasPrereqEdges
+                            ? `<div class="text-xs text-[#15803D] dark:text-[#4ADE80] font-medium inline-flex items-center gap-1">
+                                 ${icon("check", "w-3.5 h-3.5 shrink-0")}
+                                 <span>${escapeHtml(hpLabelText)}</span>
+                               </div>`
+                            : ""
+                        }
                         ${
                           checkSelf.spWarnings.length > 0
                             ? `<div class="text-xs text-[#B45309] dark:text-[#FBBF24] font-medium flex items-start gap-1">
@@ -402,7 +417,7 @@ export function renderPlannerView({
                         <span class="font-heading text-[15px] font-semibold text-[#172B4D] dark:text-[#F1F5F9]">${escapeHtml(display)}</span>
                         <span class="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]">· Sem ${escapeHtml(course.semester)}</span>
                       </div>
-                      <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                      <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                         <span class="text-xs font-medium ${cat.accentText}">${escapeHtml(cat.label)}</span>
                         <span class="text-[11px] font-mono px-1.5 py-0.5 rounded border ${creditBadge.cls}" title="${escapeHtml(formatCreditsLabel(course))}">
                           ${escapeHtml(creditBadge.text)}
@@ -438,7 +453,7 @@ export function renderPlannerView({
   const filterOptionsHtml = [
     { id: "all_remaining", label: "All Remaining" },
     { id: "eligible", label: "Eligible for Target" },
-    { id: "blocked", label: "Blocked by HP" },
+    ...(hasPrereqEdges ? [{ id: "blocked", label: "Blocked by HP" }] : []),
     { id: "all", label: "All Sequence Courses" },
   ]
     .map(
@@ -454,9 +469,22 @@ export function renderPlannerView({
           Semester Planner
         </h1>
         <p class="text-[15px] sm:text-base text-[#334155] dark:text-[#94A3B8] mt-1 leading-relaxed">
-          Organize upcoming semesters while enforcing hard prerequisites across terms. Credit totals reflect verified numeric credits only.
+          ${
+            hasPrereqEdges
+              ? "Organize upcoming semesters while enforcing hard prerequisites across terms. Credit totals reflect verified numeric credits only."
+              : "Organize upcoming semesters from the curriculum flow. Credit totals reflect verified numeric credits only."
+          }
         </p>
       </div>
+
+      ${
+        !hasPrereqEdges
+          ? `<div data-v3-prereq-notice="true" class="rounded-xl border border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#111C2E] px-4 py-3 text-sm text-[#475569] dark:text-[#CBD5E1] flex items-center gap-2.5 shadow-[var(--shadow-card)]">
+               ${icon("info", "w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0")}
+               <span>The BSEEE V3 sheet does not list prerequisites, so none are enforced for EEE.</span>
+             </div>`
+          : ""
+      }
 
       ${headerStripHtml}
 
@@ -483,7 +511,7 @@ export function renderPlannerView({
               </span>
               <input type="search" id="plannerSearchInput" data-action="planner-search"
                 value="${escapeHtml(searchQuery)}"
-                placeholder="Search course code or prereq..."
+                placeholder="${hasPrereqEdges ? "Search course code or prereq..." : "Search course code..."}"
                 aria-label="Search courses to plan"
                 class="ui-input min-h-[44px] w-full pl-9 pr-3 py-2 text-sm rounded-lg" />
             </div>

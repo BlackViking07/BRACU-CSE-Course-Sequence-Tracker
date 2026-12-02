@@ -2,8 +2,10 @@ import {
   MAJOR_LIST,
   PLACEMENT_COMBINATIONS,
   PLACEMENT_LABELS,
-  PLACEMENT_LIST,
+  getPlacementsForMajor,
+  majorUsesPlacementChoice,
 } from "../../data/constants.js";
+import { getProgramMeta } from "../../data/sequenceService.js";
 import { KNOWN_ACADEMIC_CONFLICTS } from "../../data/validateAcademicData.js";
 import { icon } from "../icons.js";
 
@@ -30,16 +32,37 @@ const PLACEMENT_DESCRIPTIONS = {
     "Placed directly into ENG102 and MAT110; waives both non-credit foundations.",
 };
 
+const EEE_CURRICULUM_NOTES = [
+  {
+    affected: "BSEEE V3 Program Flow (12 Semesters, 46 Nodes)",
+    resolutionPolicy:
+      "Follows the official Version V3 recommended course sequence across 12 semesters. Semester 3 (RS) is the Residential Semester, and Semester 8 tracks both split cell courses (EEE 382 and EEE 383) as separate nodes.",
+  },
+  {
+    affected: "Unprinted Credits, Titles & Prerequisites",
+    resolutionPolicy:
+      "The BSEEE V3 program flow sheet prints no numeric course credits, full course titles, or prerequisite arrows. All 46 EEE nodes retain unverified credit status (credits: null) and zero enforced prerequisites rather than inventing unprinted values.",
+  },
+  {
+    affected: "Lab Pairs, GED Slots, Program Electives & EEE 499",
+    resolutionPolicy:
+      "Theory + lab pairs (including verbatim PHY111IL and EEE 103IL lab suffixes) are tracked as single nodes. Editable slots cover 4 GED electives (Art/Humanities, Social Science, ECST, and Open Elective) plus Program Elective I–IV, while Thesis/Project spans EEE 499P [Semester 1], EEE 499D [Semester 2], and EEE 499C [Semester 3].",
+  },
+];
+
 export function renderSettingsView({
   appState,
   sequence,
   configState,
 }) {
   const isDark = appState.theme === "dark";
+  const usesPlacement = majorUsesPlacementChoice(appState.major);
 
   const majorCardsHtml = MAJOR_LIST.map((m) => {
     const active = appState.major === m;
-    const isCs = m === "CS";
+    const meta = getProgramMeta(m);
+    const majorTitle = meta?.settingsTitle || meta?.title || m;
+    const majorDesc = meta?.settingsSummary || meta?.summary || "";
     return `
       <button type="button" data-action="set-major" data-major="${m}"
         class="text-left p-4 rounded-xl border transition-all cursor-pointer ${
@@ -49,28 +72,27 @@ export function renderSettingsView({
         }">
         <div class="flex items-center justify-between gap-2">
           <span class="font-heading font-semibold text-base text-[#172B4D] dark:text-[#F1F5F9]">
-            ${isCs ? "B.Sc. in Computer Science (CS)" : "B.Sc. in Computer Science & Engineering (CSE)"}
+            ${escapeHtml(majorTitle)}
           </span>
           ${
             active
-              ? `<span class="text-[13px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">Active</span>`
+              ? `<span class="text-[13px] font-semibold text-[#2563EB] dark:text-[#60A5FA] shrink-0">Active</span>`
               : ""
           }
         </div>
         <p class="text-sm text-[#475569] dark:text-[#94A3B8] mt-1.5 leading-relaxed">
-          ${
-            isCs
-              ? "11 Semesters · 7 Program Electives · Software & theoretical focus (MAT215 before MAT216)."
-              : "12 Semesters · 2 Program Electives · Includes hardware & systems courses (CSE250–CSE490)."
-          }
+          ${escapeHtml(majorDesc)}
         </p>
       </button>
     `;
   }).join("");
 
-  const placementCardsHtml = PLACEMENT_LIST.map((p) => {
-    const active = appState.placement === p;
-    return `
+  const placementCardsHtml = usesPlacement
+    ? getPlacementsForMajor(appState.major)
+        .map((p) => {
+          const active = appState.placement === p;
+          const desc = PLACEMENT_DESCRIPTIONS[p] || "";
+          return `
       <button type="button" data-action="set-placement" data-placement="${p}"
         class="text-left p-4 rounded-xl border transition-all cursor-pointer ${
           active
@@ -86,13 +108,21 @@ export function renderSettingsView({
           }
         </div>
         <p class="text-sm text-[#475569] dark:text-[#94A3B8] mt-1.5 leading-relaxed">
-          ${escapeHtml(PLACEMENT_DESCRIPTIONS[p])}
+          ${escapeHtml(desc)}
         </p>
       </button>
     `;
-  }).join("");
+        })
+        .join("")
+    : "";
 
-  const showLegacyWaivers = appState.placement === PLACEMENT_COMBINATIONS.ENG091_MAT092;
+  const showLegacyWaivers =
+    usesPlacement &&
+    appState.placement === PLACEMENT_COMBINATIONS.ENG091_MAT092;
+
+  const curriculumNotes = usesPlacement
+    ? KNOWN_ACADEMIC_CONFLICTS
+    : EEE_CURRICULUM_NOTES;
 
   return `
     <div class="max-w-4xl space-y-6">
@@ -102,7 +132,7 @@ export function renderSettingsView({
             Profile &amp; Academic Settings
           </h1>
           <p class="text-[15px] sm:text-base text-[#64748B] dark:text-[#94A3B8] mt-1 leading-relaxed">
-            Configure your degree program, admission placement combination, and saved progress data.
+            Configure your degree program${usesPlacement ? ", admission placement combination," : ","} and saved progress data.
           </p>
         </div>
         <button type="button" data-action="launch-onboarding"
@@ -146,25 +176,29 @@ export function renderSettingsView({
         <h2 class="font-heading text-xl sm:text-[22px] font-semibold tracking-[-0.015em] text-[#172B4D] dark:text-[#F1F5F9]">
           Degree Program
         </h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           ${majorCardsHtml}
         </div>
       </section>
 
-      <!-- Placement Combination -->
-      <section class="ui-surface p-5 sm:p-6 space-y-3.5">
-        <div>
-          <h2 class="font-heading text-xl sm:text-[22px] font-semibold tracking-[-0.015em] text-[#172B4D] dark:text-[#F1F5F9]">
-            First-Semester Placement Combination
-          </h2>
-          <p class="text-sm sm:text-[15px] text-[#64748B] dark:text-[#94A3B8] mt-1 leading-relaxed">
-            Each combination preserves its exact curriculum order and prerequisites. Progress is saved separately per configuration.
-          </p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          ${placementCardsHtml}
-        </div>
-      </section>
+      ${
+        usesPlacement
+          ? `<!-- Placement Combination -->
+             <section class="ui-surface p-5 sm:p-6 space-y-3.5">
+               <div>
+                 <h2 class="font-heading text-xl sm:text-[22px] font-semibold tracking-[-0.015em] text-[#172B4D] dark:text-[#F1F5F9]">
+                   First-Semester Placement Combination
+                 </h2>
+                 <p class="text-sm sm:text-[15px] text-[#64748B] dark:text-[#94A3B8] mt-1 leading-relaxed">
+                   Each combination preserves its exact curriculum order and prerequisites. Progress is saved separately per configuration.
+                 </p>
+               </div>
+               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                 ${placementCardsHtml}
+               </div>
+             </section>`
+          : ""
+      }
 
       ${
         showLegacyWaivers
@@ -203,7 +237,11 @@ export function renderSettingsView({
               Data &amp; Progress Management
             </h2>
             <p class="text-sm sm:text-[15px] text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
-              Active configuration: <span class="font-mono font-semibold text-[#2563EB] dark:text-[#60A5FA]">${escapeHtml(sequence.key)}</span>. All changes auto-save in your browser.
+              ${
+                usesPlacement
+                  ? `Active configuration: <span class="font-mono font-semibold text-[#2563EB] dark:text-[#60A5FA]">${escapeHtml(sequence.key)}</span>.`
+                  : `Active program: <span class="font-mono font-semibold text-[#2563EB] dark:text-[#60A5FA]">${escapeHtml(sequence.major)} (${escapeHtml(sequence.totalSemesters)} Semesters)</span>.`
+              } All changes auto-save in your browser.
             </p>
             <p class="text-[13px] sm:text-sm text-[#64748B] dark:text-[#94A3B8] leading-relaxed max-w-2xl">
               Browser LocalStorage is isolated per domain, so Export JSON and Import JSON let you back up your full progress or transfer it between domains (for example, from an older <span class="font-mono">github.io</span> site to this Vercel site or a future custom domain).
@@ -237,7 +275,7 @@ export function renderSettingsView({
           Verified Curriculum Notes
         </h2>
         <div class="divide-y divide-[#E2E8F0] dark:divide-[#334155]">
-          ${KNOWN_ACADEMIC_CONFLICTS.map(
+          ${curriculumNotes.map(
             (c) => `
             <div class="py-3 first:pt-0 last:pb-0">
               <div class="font-mono text-[13px] sm:text-sm font-semibold text-[#172B4D] dark:text-[#F1F5F9]">${escapeHtml(c.affected)}</div>

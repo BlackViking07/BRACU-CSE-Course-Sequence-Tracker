@@ -1,9 +1,10 @@
 import {
-  MAJORS,
   PLACEMENT_COMBINATIONS,
   PLACEMENT_LABELS,
   PLACEMENT_LIST,
+  majorUsesPlacementChoice,
 } from "../../data/constants.js";
+import { getAllProgramMeta, getProgramMeta } from "../../data/sequenceService.js";
 import { icon } from "../icons.js";
 
 function escapeHtml(str) {
@@ -13,23 +14,6 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
-
-const MAJOR_OPTIONS = [
-  {
-    id: MAJORS.CS,
-    code: "CS",
-    title: "Computer Science (CS)",
-    summary:
-      "11 Semesters · 7 Program Electives. Focuses on algorithms, software systems, theory, and mathematical modeling.",
-  },
-  {
-    id: MAJORS.CSE,
-    code: "CSE",
-    title: "Computer Science and Engineering (CSE)",
-    summary:
-      "12 Semesters · 2 Program Electives. Combines software engineering with hardware, digital logic, circuits, and embedded systems.",
-  },
-];
 
 const PLACEMENT_OPTIONS_META = {
   [PLACEMENT_COMBINATIONS.ENG091_MAT092]: {
@@ -59,18 +43,30 @@ const PLACEMENT_OPTIONS_META = {
 };
 
 export function renderOnboardingView({ onboardingState, theme, canCancel }) {
-  const { step, draftMajor, draftPlacement, draftName } = onboardingState;
+  const {
+    step,
+    draftMajor,
+    draftPlacement,
+    draftName,
+    isPlacementPickerOnly = false,
+  } = onboardingState;
   const isStep1 = step === 1;
   const canProceedStep1 = Boolean(draftMajor);
+  const selectedUsesPlacement = draftMajor
+    ? majorUsesPlacementChoice(draftMajor)
+    : true;
   const canConfirmStep2 = Boolean(draftMajor && draftPlacement);
   const isDark = theme === "dark";
+  const programList = getAllProgramMeta();
+  const activeDraftMeta = draftMajor ? getProgramMeta(draftMajor) : null;
 
-  const step1CardsHtml = MAJOR_OPTIONS.map((opt) => {
-    const selected = draftMajor === opt.id;
-    return `
+  const step1CardsHtml = programList
+    .map((meta) => {
+      const selected = draftMajor === meta.major;
+      return `
       <button type="button"
         data-action="onboarding-select-major"
-        data-major="${opt.id}"
+        data-major="${meta.major}"
         aria-pressed="${selected ? "true" : "false"}"
         class="text-left p-5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between gap-3 ${
           selected
@@ -80,10 +76,10 @@ export function renderOnboardingView({ onboardingState, theme, canCancel }) {
         <div class="flex items-start justify-between gap-3">
           <div>
             <div class="font-mono text-[13px] font-semibold text-[#4F46E5] dark:text-[#818CF8]">
-              ${opt.code} Program
+              ${escapeHtml(meta.major)} Program
             </div>
             <h3 class="font-heading text-base sm:text-[17px] font-semibold text-[#172B4D] dark:text-[#F1F5F9] mt-1 leading-snug">
-              ${escapeHtml(opt.title)}
+              ${escapeHtml(meta.shortName)}
             </h3>
           </div>
           <span class="inline-flex items-center gap-1 text-[13px] font-semibold shrink-0 ${
@@ -96,11 +92,12 @@ export function renderOnboardingView({ onboardingState, theme, canCancel }) {
           </span>
         </div>
         <p class="text-sm sm:text-[15px] text-[#334155] dark:text-[#94A3B8] leading-relaxed">
-          ${escapeHtml(opt.summary)}
+          ${escapeHtml(meta.summary)}
         </p>
       </button>
     `;
-  }).join("");
+    })
+    .join("");
 
   const step2CardsHtml = PLACEMENT_LIST.map((placementId, idx) => {
     const meta = PLACEMENT_OPTIONS_META[placementId];
@@ -136,11 +133,46 @@ export function renderOnboardingView({ onboardingState, theme, canCancel }) {
     `;
   }).join("");
 
+  const nameFieldHtml = `
+    <div class="pt-3 border-t border-[#E2E8F0] dark:border-[#334155]">
+      <label for="onboardingNameInput" class="block text-[13px] font-medium text-[#172B4D] dark:text-[#CBD5E1] mb-1.5">
+        Student Name (Optional)
+      </label>
+      <input type="text" id="onboardingNameInput" data-action="onboarding-edit-name"
+        value="${escapeHtml(draftName)}"
+        placeholder="Enter your name to personalize your profile"
+        class="ui-input min-h-[44px] w-full sm:max-w-sm px-3.5 py-2 text-[15px] rounded-lg" />
+    </div>
+  `;
+
+  const stepEyebrow = isStep1
+    ? !selectedUsesPlacement
+      ? "Academic Setup · Step 1 of 1"
+      : "Academic Setup · Step 1 of 2"
+    : isPlacementPickerOnly
+      ? `Choose Placement · ${draftMajor}`
+      : "Academic Setup · Step 2 of 2";
+
+  const stepPillsHtml =
+    isStep1 && !selectedUsesPlacement
+      ? `<span class="px-2.5 py-1 rounded-md border bg-[#2563EB] text-white border-[#2563EB] font-semibold">1. Major</span>`
+      : `<span class="px-2.5 py-1 rounded-md border ${
+          isStep1
+            ? "bg-[#2563EB] text-white border-[#2563EB] font-semibold"
+            : "bg-[#16A34A]/10 text-[#15803D] border-[#16A34A]/40 dark:bg-[#16A34A]/20 dark:text-[#4ADE80] dark:border-[#22C55E]/40 font-medium"
+        }">1. Major</span>
+        <span class="text-[#64748B] dark:text-[#94A3B8]">→</span>
+        <span class="px-2.5 py-1 rounded-md border ${
+          !isStep1
+            ? "bg-[#2563EB] text-white border-[#2563EB] font-semibold"
+            : "bg-white text-[#64748B] border-[#E2E8F0] dark:bg-[#111C2E] dark:text-[#94A3B8] dark:border-[#334155]"
+        }">2. Placement</span>`;
+
   return `
     <div class="min-h-screen flex flex-col bg-[#F5F7FB] dark:bg-[#0B1220]">
       <!-- Onboarding Top Bar -->
       <div class="border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md text-[#172B4D] dark:border-[#334155] dark:bg-[#111C2E]/95 dark:text-[#F1F5F9]">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
             <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#4F46E5] text-white shadow-[0_2px_6px_rgba(37,99,235,0.28)] inline-flex items-center justify-center shrink-0">
               ${icon("graduation", "w-4 h-4")}
@@ -149,7 +181,7 @@ export function renderOnboardingView({ onboardingState, theme, canCancel }) {
               BRACU Course Tracker
             </span>
             <span class="hidden sm:inline-block font-mono text-[11px] font-semibold tracking-wide text-[#4F46E5] dark:text-[#818CF8] pl-2.5 border-l border-[#E2E8F0] dark:border-[#334155] whitespace-nowrap">
-              CSE
+              ${programList.map((m) => m.major).join(" · ")}
             </span>
           </div>
           <div class="flex items-center gap-2">
@@ -172,29 +204,19 @@ export function renderOnboardingView({ onboardingState, theme, canCancel }) {
 
       <!-- Main Onboarding Card -->
       <div class="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
-        <div class="w-full max-w-3xl bg-white dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#334155] rounded-xl shadow-[var(--shadow-card)] overflow-hidden">
+        <div class="w-full max-w-4xl bg-white dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#334155] rounded-xl shadow-[var(--shadow-card)] overflow-hidden">
           <!-- Step Progress Bar -->
           <div class="px-6 py-5 border-b border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B]/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <div class="font-mono text-[13px] font-semibold text-[#4F46E5] dark:text-[#818CF8]">
-                Academic Setup · Step ${step} of 2
+                ${escapeHtml(stepEyebrow)}
               </div>
               <h1 class="font-heading text-2xl sm:text-[30px] font-bold tracking-[-0.02em] leading-tight text-[#172B4D] dark:text-[#F1F5F9] mt-1">
                 ${isStep1 ? "Select Your Degree Major" : "Select Your Placement Combination"}
               </h1>
             </div>
             <div class="flex items-center gap-2 text-[13px] font-mono">
-              <span class="px-2.5 py-1 rounded-md border ${
-                isStep1
-                  ? "bg-[#2563EB] text-white border-[#2563EB] font-semibold"
-                  : "bg-[#16A34A]/10 text-[#15803D] border-[#16A34A]/40 dark:bg-[#16A34A]/20 dark:text-[#4ADE80] dark:border-[#22C55E]/40 font-medium"
-              }">1. Major</span>
-              <span class="text-[#64748B] dark:text-[#94A3B8]">→</span>
-              <span class="px-2.5 py-1 rounded-md border ${
-                !isStep1
-                  ? "bg-[#2563EB] text-white border-[#2563EB] font-semibold"
-                  : "bg-white text-[#64748B] border-[#E2E8F0] dark:bg-[#111C2E] dark:text-[#94A3B8] dark:border-[#334155]"
-              }">2. Placement</span>
+              ${stepPillsHtml}
             </div>
           </div>
 
@@ -204,18 +226,19 @@ export function renderOnboardingView({ onboardingState, theme, canCancel }) {
               isStep1
                 ? `<div class="space-y-4">
                     <p class="text-[15px] sm:text-base text-[#334155] dark:text-[#94A3B8] leading-relaxed">
-                      Choose your BRAC University undergraduate computing program to load the official semester structure, prerequisite chain, and elective slots.
+                      Choose your BRAC University undergraduate degree program to load the official semester structure, prerequisite chain, and elective slots.
                     </p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                       ${step1CardsHtml}
                     </div>
+                    ${draftMajor && !selectedUsesPlacement ? nameFieldHtml : ""}
                    </div>`
                 : `<div class="space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-lg bg-[#F5F7FB] dark:bg-[#1E293B] border border-[#E2E8F0] dark:border-[#334155] text-sm">
                       <div>
                         <span class="text-[#64748B] dark:text-[#94A3B8]">Selected Major:</span>
                         <span class="font-semibold text-[#172B4D] dark:text-[#F1F5F9] ml-1">
-                          ${draftMajor === MAJORS.CS ? "Computer Science (CS)" : "Computer Science and Engineering (CSE)"}
+                          ${escapeHtml(activeDraftMeta?.shortName || draftMajor || "")}
                         </span>
                       </div>
                       <button type="button" data-action="onboarding-back"
@@ -233,15 +256,7 @@ export function renderOnboardingView({ onboardingState, theme, canCancel }) {
                       </div>
                     </div>
 
-                    <div class="pt-3 border-t border-[#E2E8F0] dark:border-[#334155]">
-                      <label for="onboardingNameInput" class="block text-[13px] font-medium text-[#172B4D] dark:text-[#CBD5E1] mb-1.5">
-                        Student Name (Optional)
-                      </label>
-                      <input type="text" id="onboardingNameInput" data-action="onboarding-edit-name"
-                        value="${escapeHtml(draftName)}"
-                        placeholder="Enter your name to personalize your profile"
-                        class="ui-input min-h-[44px] w-full sm:max-w-sm px-3.5 py-2 text-[15px] rounded-lg" />
-                    </div>
+                    ${nameFieldHtml}
                    </div>`
             }
           </div>
@@ -251,7 +266,13 @@ export function renderOnboardingView({ onboardingState, theme, canCancel }) {
             ${
               isStep1
                 ? `<span class="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                    ${canProceedStep1 ? `Selected: <strong class="text-[#172B4D] dark:text-[#F1F5F9]">${draftMajor}</strong>. Continue to choose placement.` : "Select CS or CSE to continue."}
+                    ${
+                      canProceedStep1
+                        ? !selectedUsesPlacement
+                          ? `Selected: <strong class="text-[#172B4D] dark:text-[#F1F5F9]">${escapeHtml(draftMajor)}</strong>. Ready to launch your roadmap.`
+                          : `Selected: <strong class="text-[#172B4D] dark:text-[#F1F5F9]">${escapeHtml(draftMajor)}</strong>. Continue to choose placement.`
+                        : `Select ${programList.map((m) => m.major).join(", ")} to continue.`
+                    }
                    </span>
                    <button type="button" data-action="onboarding-next"
                      ${canProceedStep1 ? "" : "disabled"}
@@ -260,8 +281,11 @@ export function renderOnboardingView({ onboardingState, theme, canCancel }) {
                          ? "ui-btn-primary cursor-pointer"
                          : "bg-slate-200 text-[#64748B] dark:bg-[#1E293B] dark:text-[#94A3B8] cursor-not-allowed"
                      }">
-                     <span>Continue to Placement</span>
-                     ${icon("arrowRight", "w-4 h-4")}
+                     ${
+                       canProceedStep1 && !selectedUsesPlacement
+                         ? `${icon("checkCircle", "w-4 h-4")}<span>Start Course Roadmap</span>`
+                         : `<span>Continue to Placement</span>${icon("arrowRight", "w-4 h-4")}`
+                     }
                    </button>`
                 : `<button type="button" data-action="onboarding-back"
                      class="ui-btn-secondary min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm sm:text-[15px] font-medium rounded-lg cursor-pointer whitespace-nowrap">
@@ -269,7 +293,7 @@ export function renderOnboardingView({ onboardingState, theme, canCancel }) {
                    </button>
                    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
                      <span class="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                       ${canConfirmStep2 ? `${draftMajor} · ${escapeHtml(PLACEMENT_LABELS[draftPlacement])}` : "Select a placement combination to finish."}
+                       ${canConfirmStep2 ? `${escapeHtml(draftMajor)} · ${escapeHtml(PLACEMENT_LABELS[draftPlacement])}` : "Select a placement combination to finish."}
                      </span>
                      <button type="button" data-action="onboarding-confirm"
                        ${canConfirmStep2 ? "" : "disabled"}

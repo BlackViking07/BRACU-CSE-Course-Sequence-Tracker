@@ -1,7 +1,8 @@
 import {
   MAJOR_LIST,
   PLACEMENT_LABELS,
-  PLACEMENT_LIST,
+  getPlacementsForMajor,
+  majorUsesPlacementChoice,
 } from "../../data/constants.js";
 import { icon } from "../icons.js";
 import {
@@ -12,6 +13,7 @@ import {
   getCategoryMeta,
   getCourseDisplayCode,
   getCourseStateFlags,
+  getEditablePlaceholder,
   getEditableSlotTitle,
   isCourseDone,
   matchesSearchQuery,
@@ -158,7 +160,7 @@ function renderRoadmapNode(
       role="button"
       aria-pressed="${flags.isSelected ? "true" : "false"}"
       aria-label="${escapeHtml(displayCode)}, ${escapeHtml(cat.label)}"
-      class="roadmap-node relative rounded-lg ${nodeClasses} p-2.5 sm:p-3 flex flex-col justify-between gap-2 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] dark:focus-visible:ring-[#60A5FA]">
+      class="roadmap-node relative min-w-0 rounded-lg ${nodeClasses} p-2.5 sm:p-3 flex flex-col justify-between gap-2 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] dark:focus-visible:ring-[#60A5FA]">
 
       <!-- Top row: Category label + Completion Checkbox -->
       <div class="flex items-start justify-between gap-1.5 min-w-0">
@@ -183,15 +185,17 @@ function renderRoadmapNode(
       <div class="min-w-0">
         ${
           course.editable
-            ? `<div class="text-xs font-medium text-[#64748B] dark:text-[#94A3B8] leading-snug mb-1">${escapeHtml(slotTitle)}</div>
+            ? `<div class="mb-1 min-w-0">
+                 <span class="text-xs font-medium text-[#64748B] dark:text-[#94A3B8] leading-snug break-words">${escapeHtml(slotTitle)}</span>
+               </div>
                <input type="text"
                  data-action="edit-course-code"
                  data-course-id="${escapeHtml(course.id)}"
                  data-stop-card-select="true"
                  value="${escapeHtml(customVal)}"
-                 placeholder="${course.cat === "elective" ? "CSE ___" : "GenEd code"}"
+                 placeholder="${escapeHtml(getEditablePlaceholder(course, sequence.major, true))}"
                  aria-label="Custom course code for ${escapeHtml(course.code)}"
-                 class="ui-input w-full px-2 py-1 text-[13px] font-mono font-medium rounded-md" />`
+                 class="ui-input w-full min-w-0 px-2 py-1 text-[13px] font-mono font-medium rounded-md" />`
             : `<div class="font-heading text-[15px] sm:text-base font-semibold tracking-tight ${
                 flags.isCompleted
                   ? "text-[#14532D] dark:text-[#DCFCE7]"
@@ -250,6 +254,12 @@ export function renderCourseDetailsPanel({
   const flags = getCourseStateFlags(course, sequence, configState, course.id);
   const explanation = explainCourseEligibility(course, sequence, configState);
   const displayCode = getCourseDisplayCode(course, configState.text);
+  const hasPrereqEdges = Boolean(
+    sequence.hasPrerequisites ??
+      Object.values(sequence.courseMap || {}).some(
+        (c) => (c.hp && c.hp.length > 0) || (c.sp && c.sp.length > 0),
+      ),
+  );
 
   const renderNodeLinks = (ids, emptyText, tone) => {
     if (!ids || ids.length === 0) {
@@ -375,7 +385,7 @@ export function renderCourseDetailsPanel({
                   data-action="edit-course-code"
                   data-course-id="${escapeHtml(course.id)}"
                   value="${escapeHtml(configState.text?.[course.id] ?? "")}"
-                  placeholder="${course.cat === "elective" ? "e.g. CSE425" : "e.g. SOC101"}"
+                  placeholder="${escapeHtml(getEditablePlaceholder(course, sequence.major, false))}"
                   class="ui-input w-full min-h-[44px] px-3 py-2 text-[15px] font-mono rounded-lg" />
                </div>`
             : ""
@@ -399,67 +409,76 @@ export function renderCourseDetailsPanel({
         }
       </div>
 
-      <div class="p-4 sm:p-5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h4 class="font-heading text-sm font-semibold text-[#DC2626] dark:text-[#FCA5A5] flex items-center gap-1.5">
-            ${icon("shieldAlert", "w-4 h-4")}
-            <span>Hard Prerequisites (HP)</span>
-          </h4>
-          <span class="font-mono text-[13px] tabular-nums ${
-            course.hp.length > 0 &&
-            course.hp.every((id) => isCourseDone(id, configState))
-              ? "text-[#15803D] dark:text-[#4ADE80] font-semibold"
-              : "text-[#64748B] dark:text-[#94A3B8]"
-          }">${
-            course.hp.length > 0
-              ? `${course.hp.filter((id) => isCourseDone(id, configState)).length}/${course.hp.length} met`
-              : "0"
-          }</span>
-        </div>
-        ${renderNodeLinks(course.hp, "No hard prerequisites required.", "hp")}
-      </div>
+      ${
+        !hasPrereqEdges
+          ? `<div class="p-4 sm:p-5">
+               <div class="rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B]/60 px-3.5 py-3 text-xs sm:text-[13px] text-[#475569] dark:text-[#CBD5E1] flex items-start gap-2 leading-relaxed">
+                 ${icon("info", "w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0 mt-0.5")}
+                 <span>The BSEEE V3 sheet does not list prerequisites, so none are enforced for EEE.</span>
+               </div>
+             </div>`
+          : `<div class="p-4 sm:p-5 space-y-2.5">
+               <div class="flex items-center justify-between">
+                 <h4 class="font-heading text-sm font-semibold text-[#DC2626] dark:text-[#FCA5A5] flex items-center gap-1.5">
+                   ${icon("shieldAlert", "w-4 h-4")}
+                   <span>Hard Prerequisites (HP)</span>
+                 </h4>
+                 <span class="font-mono text-[13px] tabular-nums ${
+                   course.hp.length > 0 &&
+                   course.hp.every((id) => isCourseDone(id, configState))
+                     ? "text-[#15803D] dark:text-[#4ADE80] font-semibold"
+                     : "text-[#64748B] dark:text-[#94A3B8]"
+                 }">${
+                   course.hp.length > 0
+                     ? `${course.hp.filter((id) => isCourseDone(id, configState)).length}/${course.hp.length} met`
+                     : "0"
+                 }</span>
+               </div>
+               ${renderNodeLinks(course.hp, "No hard prerequisites required.", "hp")}
+             </div>
 
-      <div class="p-4 sm:p-5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h4 class="font-heading text-sm font-semibold text-[#B45309] dark:text-[#FBBF24] flex items-center gap-1.5">
-            ${icon("gitBranch", "w-4 h-4")}
-            <span>Soft Prerequisites (SP)</span>
-          </h4>
-          <span class="font-mono text-[13px] tabular-nums text-[#64748B] dark:text-[#94A3B8]">${course.sp.length}</span>
-        </div>
-        ${renderNodeLinks(course.sp, "No soft prerequisites recommended.", "sp")}
-      </div>
+             <div class="p-4 sm:p-5 space-y-2.5">
+               <div class="flex items-center justify-between">
+                 <h4 class="font-heading text-sm font-semibold text-[#B45309] dark:text-[#FBBF24] flex items-center gap-1.5">
+                   ${icon("gitBranch", "w-4 h-4")}
+                   <span>Soft Prerequisites (SP)</span>
+                 </h4>
+                 <span class="font-mono text-[13px] tabular-nums text-[#64748B] dark:text-[#94A3B8]">${course.sp.length}</span>
+               </div>
+               ${renderNodeLinks(course.sp, "No soft prerequisites recommended.", "sp")}
+             </div>
 
-      <div class="p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <h4 class="font-heading text-sm font-semibold text-[#4F46E5] dark:text-[#A5B4FC] flex items-center gap-1.5">
-            ${icon("unlock", "w-4 h-4")}
-            <span>Unlocked By This Course</span>
-          </h4>
-          <span class="font-mono text-[13px] tabular-nums text-[#64748B] dark:text-[#94A3B8]">${(course.unlocksHp?.length || 0) + (course.unlocksSp?.length || 0)}</span>
-        </div>
-        ${
-          course.unlocksHp?.length
-            ? `<div>
-                <div class="text-[13px] font-medium text-[#64748B] dark:text-[#94A3B8] mb-1.5">Hard-Prerequisite Dependents</div>
-                ${renderNodeLinks(course.unlocksHp, "", "unlock")}
-               </div>`
-            : ""
-        }
-        ${
-          course.unlocksSp?.length
-            ? `<div>
-                <div class="text-[13px] font-medium text-[#64748B] dark:text-[#94A3B8] mb-1.5">Soft-Prerequisite Dependents</div>
-                ${renderNodeLinks(course.unlocksSp, "", "unlock")}
-               </div>`
-            : ""
-        }
-        ${
-          !course.unlocksHp?.length && !course.unlocksSp?.length
-            ? `<p class="text-sm text-[#64748B] dark:text-[#94A3B8]">No downstream courses depend on this node.</p>`
-            : ""
-        }
-      </div>
+             <div class="p-4 sm:p-5 space-y-3">
+               <div class="flex items-center justify-between">
+                 <h4 class="font-heading text-sm font-semibold text-[#4F46E5] dark:text-[#A5B4FC] flex items-center gap-1.5">
+                   ${icon("unlock", "w-4 h-4")}
+                   <span>Unlocked By This Course</span>
+                 </h4>
+                 <span class="font-mono text-[13px] tabular-nums text-[#64748B] dark:text-[#94A3B8]">${(course.unlocksHp?.length || 0) + (course.unlocksSp?.length || 0)}</span>
+               </div>
+               ${
+                 course.unlocksHp?.length
+                   ? `<div>
+                       <div class="text-[13px] font-medium text-[#64748B] dark:text-[#94A3B8] mb-1.5">Hard-Prerequisite Dependents</div>
+                       ${renderNodeLinks(course.unlocksHp, "", "unlock")}
+                      </div>`
+                   : ""
+               }
+               ${
+                 course.unlocksSp?.length
+                   ? `<div>
+                       <div class="text-[13px] font-medium text-[#64748B] dark:text-[#94A3B8] mb-1.5">Soft-Prerequisite Dependents</div>
+                       ${renderNodeLinks(course.unlocksSp, "", "unlock")}
+                      </div>`
+                   : ""
+               }
+               ${
+                 !course.unlocksHp?.length && !course.unlocksSp?.length
+                   ? `<p class="text-sm text-[#64748B] dark:text-[#94A3B8]">No downstream courses depend on this node.</p>`
+                   : ""
+               }
+             </div>`
+      }
     </div>
   `;
 }
@@ -472,6 +491,12 @@ export function renderRoadmapView({
 }) {
   const metrics = computeSequenceMetrics(sequence, configState);
   const creditSummary = computeSequenceCreditSummary(sequence);
+  const hasPrereqEdges = Boolean(
+    sequence.hasPrerequisites ??
+      Object.values(sequence.courseMap || {}).some(
+        (c) => (c.hp && c.hp.length > 0) || (c.sp && c.sp.length > 0),
+      ),
+  );
   const {
     selectedCourseId,
     hoveredCourseId,
@@ -489,10 +514,15 @@ export function renderRoadmapView({
     : null;
 
   // 1. Compact Academic Progress Summary Strip
-  const placementOptions = PLACEMENT_LIST.map(
-    (p) =>
-      `<option value="${p}" ${p === appState.placement ? "selected" : ""}>${escapeHtml(PLACEMENT_LABELS[p])}</option>`,
-  ).join("");
+  const usesPlacement = majorUsesPlacementChoice(appState.major);
+  const placementOptions = usesPlacement
+    ? getPlacementsForMajor(appState.major)
+        .map(
+          (p) =>
+            `<option value="${p}" ${p === appState.placement ? "selected" : ""}>${escapeHtml(PLACEMENT_LABELS[p])}</option>`,
+        )
+        .join("")
+    : "";
 
   const progressStripHtml = `
     <section aria-label="Academic Progress Summary" class="ui-surface overflow-hidden flex flex-col xl:flex-row">
@@ -526,11 +556,15 @@ export function renderRoadmapView({
             }).join("")}
           </div>
 
-          <label class="sr-only" for="roadmapPlacementSelect">Placement Combination</label>
-          <select id="roadmapPlacementSelect" data-action="select-placement-dropdown"
-            class="ui-input min-h-[44px] px-3 py-2 text-sm font-mono font-medium rounded-lg cursor-pointer max-w-full">
-            ${placementOptions}
-          </select>
+          ${
+            usesPlacement
+              ? `<label class="sr-only" for="roadmapPlacementSelect">Placement Combination</label>
+                 <select id="roadmapPlacementSelect" data-action="select-placement-dropdown"
+                   class="ui-input min-h-[44px] px-3 py-2 text-sm font-mono font-medium rounded-lg cursor-pointer max-w-full">
+                   ${placementOptions}
+                 </select>`
+              : ""
+          }
         </div>
 
         <div class="flex flex-wrap items-center gap-3.5 sm:gap-5 text-[13px] sm:text-sm">
@@ -580,8 +614,9 @@ export function renderRoadmapView({
               const missingSp = (course.sp || []).filter(
                 (pid) => !isCourseDone(pid, configState),
               );
-              const hpDoneText =
-                course.hp && course.hp.length > 0
+              const hpDoneText = !hasPrereqEdges
+                ? `Listed in Sem ${course.semester}`
+                : course.hp && course.hp.length > 0
                   ? `HP met (${course.hpLabel || course.hp.join("+")})`
                   : "No HP required";
               const isSelected = selectedCourseId === course.id;
@@ -613,8 +648,8 @@ export function renderRoadmapView({
                   </div>
 
                   <div class="space-y-1 text-xs leading-snug">
-                    <div class="text-[#15803D] dark:text-[#4ADE80] font-medium inline-flex items-center gap-1 max-w-full">
-                      ${icon("check", "w-3.5 h-3.5 shrink-0")}
+                    <div class="${hasPrereqEdges ? "text-[#15803D] dark:text-[#4ADE80]" : "text-[#64748B] dark:text-[#94A3B8]"} font-medium inline-flex items-center gap-1 max-w-full">
+                      ${hasPrereqEdges ? icon("check", "w-3.5 h-3.5 shrink-0") : ""}
                       <span class="truncate">${escapeHtml(hpDoneText)}</span>
                     </div>
                     ${
@@ -641,7 +676,11 @@ export function renderRoadmapView({
             <span class="font-mono text-sm font-semibold tabular-nums text-[#4F46E5] dark:text-[#818CF8]">(${recList.length} available)</span>
           </div>
           <p class="text-sm sm:text-[15px] text-[#64748B] dark:text-[#94A3B8] mt-1 leading-relaxed">
-            Eligible options whose hard prerequisites are completed — consider alongside your semester plan and any soft prerequisite advisories.
+            ${
+              hasPrereqEdges
+                ? "Eligible options whose hard prerequisites are completed — consider alongside your semester plan and any soft prerequisite advisories."
+                : "Courses from the BSEEE V3 sequence not yet marked completed."
+            }
           </p>
         </div>
         ${
@@ -703,6 +742,11 @@ export function renderRoadmapView({
             <div>
               <span class="block text-[11px] font-medium uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">Sem</span>
               <span class="font-mono text-[13px] sm:text-sm font-semibold leading-tight">${escapeHtml(semEntry.sem)}</span>
+              ${
+                semEntry.isRS
+                  ? `<span class="block text-[10px] font-medium text-[#B45309] dark:text-[#FBBF24] leading-tight mt-0.5">Residential Semester</span>`
+                  : ""
+              }
             </div>
             <div class="w-full space-y-1 pt-1.5 border-t border-[#E2E8F0] dark:border-[#334155]">
               <div class="font-mono text-xs font-semibold tabular-nums leading-none">
@@ -717,8 +761,12 @@ export function renderRoadmapView({
             </div>
           </div>
 
-          <!-- Connected Course Nodes -->
-          <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2.5 min-w-0">
+          <!-- Connected Course Nodes (supports up to 6 cards per row on desktop, 1 col on 360px) -->
+          <div class="flex-1 grid ${
+            visibleCourses.length >= 6
+              ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6"
+              : "grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5"
+          } gap-2.5 min-w-0">
             ${visibleCourses
               .map((course) =>
                 renderRoadmapNode(
@@ -740,7 +788,7 @@ export function renderRoadmapView({
     { id: "all", label: "All Courses" },
     { id: "available", label: "Available to Take" },
     { id: "completed", label: "Completed" },
-    { id: "locked", label: "Locked" },
+    ...(hasPrereqEdges ? [{ id: "locked", label: "Locked" }] : []),
   ]
     .map(
       (opt) =>
@@ -758,18 +806,22 @@ export function renderRoadmapView({
               Course Sequence Roadmap
             </h2>
             <span class="text-sm text-[#64748B] dark:text-[#94A3B8]">
-              Hover or select any node to trace HP, SP, and unlocked courses
+              ${
+                hasPrereqEdges
+                  ? "Hover or select any node to trace HP, SP, and unlocked courses"
+                  : "Select any node to inspect course details or customize GenEd / Elective codes"
+              }
             </span>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <div class="relative flex-1 min-w-[180px] sm:flex-initial sm:w-56">
+            <div class="relative w-full sm:w-56">
               <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-[#94A3B8] pointer-events-none">
                 ${icon("search", "w-4 h-4")}
               </span>
               <input type="search" id="courseSearchInput" data-action="search-courses"
                 value="${escapeHtml(searchQuery)}"
-                placeholder="Find course (e.g. CSE420)..."
+                placeholder="Find course (${escapeHtml(sequence.programMeta?.searchPlaceholder || "e.g. CSE420")})..."
                 aria-label="Search course roadmap"
                 class="ui-input min-h-[44px] w-full pl-9 pr-3 py-2 text-sm rounded-lg" />
             </div>
@@ -802,14 +854,18 @@ export function renderRoadmapView({
               </button>
             </div>
 
-            <button type="button" data-action="toggle-all-lines"
-              class="hidden md:inline-flex items-center min-h-[44px] px-3.5 py-2 text-sm font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
-                showAllLines
-                  ? "ui-btn-primary font-semibold"
-                  : "ui-btn-secondary"
-              }">
-              ${showAllLines ? "Hide All Lines" : "Show All Lines"}
-            </button>
+            ${
+              hasPrereqEdges
+                ? `<button type="button" data-action="toggle-all-lines"
+                    class="hidden md:inline-flex items-center min-h-[44px] px-3.5 py-2 text-sm font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+                      showAllLines
+                        ? "ui-btn-primary font-semibold"
+                        : "ui-btn-secondary"
+                    }">
+                    ${showAllLines ? "Hide All Lines" : "Show All Lines"}
+                  </button>`
+                : ""
+            }
 
             ${
               selectedCourseId
@@ -829,34 +885,46 @@ export function renderRoadmapView({
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#4F46E5] dark:bg-[#818CF8]"></span>School Core</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#D97706] dark:bg-[#FBBF24]"></span>GenEd</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#0D9488] dark:bg-[#2DD4BF]"></span>Elective</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#7C3AED] dark:bg-[#A78BFA]"></span>Thesis / Milestone</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#7C3AED] dark:bg-[#A78BFA]"></span>${sequence.major === "EEE" ? "Thesis / Project" : "Thesis / Milestone"}</span>
           </div>
           <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 font-medium">
             <span class="inline-flex items-center gap-1 text-[#4F46E5] dark:text-[#A5B4FC]">${icon("unlock", "w-3.5 h-3.5")} Available</span>
             <span class="inline-flex items-center gap-1 text-[#15803D] dark:text-[#4ADE80]">${icon("checkCircle", "w-3.5 h-3.5")} Completed</span>
-            <span class="inline-flex items-center gap-1.5 text-[#DC2626] dark:text-[#FCA5A5]">
-              <svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" class="shrink-0">
-                <line x1="1" y1="5" x2="17" y2="5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-                <path d="M15,1.5 L21,5 L15,8.5 Z" fill="currentColor" />
-              </svg>
-              <span>HP (Solid)</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5 text-[#B45309] dark:text-[#FBBF24]">
-              <svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" class="shrink-0">
-                <line x1="1" y1="5" x2="17" y2="5" stroke="currentColor" stroke-width="2.2" stroke-dasharray="4,3" stroke-linecap="round" />
-                <path d="M15,1.5 L21,5 L15,8.5 Z" fill="currentColor" />
-              </svg>
-              <span>SP (Dashed)</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5 text-[#4F46E5] dark:text-[#A5B4FC]">
-              <svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true" class="shrink-0">
-                <line x1="1" y1="5" x2="13" y2="5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-                <path d="M11,1.5 L17,5 L11,8.5 Z" fill="currentColor" />
-              </svg>
-              <span>Unlocks</span>
-            </span>
+            ${
+              hasPrereqEdges
+                ? `<span class="inline-flex items-center gap-1.5 text-[#DC2626] dark:text-[#FCA5A5]">
+                    <svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" class="shrink-0">
+                      <line x1="1" y1="5" x2="17" y2="5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                      <path d="M15,1.5 L21,5 L15,8.5 Z" fill="currentColor" />
+                    </svg>
+                    <span>HP (Solid)</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 text-[#B45309] dark:text-[#FBBF24]">
+                    <svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" class="shrink-0">
+                      <line x1="1" y1="5" x2="17" y2="5" stroke="currentColor" stroke-width="2.2" stroke-dasharray="4,3" stroke-linecap="round" />
+                      <path d="M15,1.5 L21,5 L15,8.5 Z" fill="currentColor" />
+                    </svg>
+                    <span>SP (Dashed)</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 text-[#4F46E5] dark:text-[#A5B4FC]">
+                    <svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true" class="shrink-0">
+                      <line x1="1" y1="5" x2="13" y2="5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                      <path d="M11,1.5 L17,5 L11,8.5 Z" fill="currentColor" />
+                    </svg>
+                    <span>Unlocks</span>
+                  </span>`
+                : ""
+            }
           </div>
         </div>
+        ${
+          !hasPrereqEdges
+            ? `<div data-v3-prereq-notice="true" class="rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B]/60 px-3.5 py-2.5 text-xs sm:text-[13px] text-[#475569] dark:text-[#CBD5E1] flex items-center gap-2">
+                 ${icon("info", "w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0")}
+                 <span>The BSEEE V3 sheet does not list prerequisites, so none are enforced for EEE.</span>
+               </div>`
+            : ""
+        }
       </div>
 
       <!-- Unified Connected Roadmap Scroll / Pinch / Pan Viewport -->
@@ -960,7 +1028,7 @@ export function syncRoadmapFocusDOM({
       hasSearch,
     );
 
-    el.className = `roadmap-node relative rounded-lg ${nodeClasses} p-2.5 sm:p-3 flex flex-col justify-between gap-2 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] dark:focus-visible:ring-[#60A5FA]`;
+    el.className = `roadmap-node relative min-w-0 rounded-lg ${nodeClasses} p-2.5 sm:p-3 flex flex-col justify-between gap-2 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] dark:focus-visible:ring-[#60A5FA]`;
     el.setAttribute("aria-pressed", flags.isSelected ? "true" : "false");
 
     const statusSlot = el.querySelector("[data-status-slot]");

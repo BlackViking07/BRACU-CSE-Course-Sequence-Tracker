@@ -66,9 +66,20 @@ export const CS_PLACEMENT_HP_OVERRIDES = Object.freeze({
 
 export const CS_PROGRAM_META = Object.freeze({
   major: "CS",
+  shortName: "Computer Science (CS)",
   title: "Bachelor of Science in Computer Science (CS)",
+  settingsTitle: "B.Sc. in Computer Science (CS)",
+  department: "Department of Computer Science & Engineering",
   totalSemesters: 11,
   electiveCount: 7,
+  usesPlacementChoice: true,
+  summary:
+    "11 Semesters · 7 Program Electives. Focuses on algorithms, software systems, theory, and mathematical modeling.",
+  settingsSummary:
+    "11 Semesters · 7 Program Electives · Software & theoretical focus (MAT215 before MAT216).",
+  electivePlaceholder: "CS / CSE ___",
+  electiveExample: "e.g. CSE425",
+  searchPlaceholder: "e.g. CSE420",
   expectedSemesters: ["1", "2", "3 (RS)", "4", "5", "6", "7", "8", "9", "10", "11"],
 });
 

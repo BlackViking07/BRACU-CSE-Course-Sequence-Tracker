@@ -79,9 +79,20 @@ export const CSE_PLACEMENT_HP_OVERRIDES = Object.freeze({
 
 export const CSE_PROGRAM_META = Object.freeze({
   major: "CSE",
+  shortName: "Computer Science and Engineering (CSE)",
   title: "Bachelor of Science in Computer Science and Engineering (CSE)",
+  settingsTitle: "B.Sc. in Computer Science & Engineering (CSE)",
+  department: "Department of Computer Science & Engineering",
   totalSemesters: 12,
   electiveCount: 2,
+  usesPlacementChoice: true,
+  summary:
+    "12 Semesters · 2 Program Electives. Combines software engineering with hardware, digital logic, circuits, and embedded systems.",
+  settingsSummary:
+    "12 Semesters · 2 Program Electives · Includes hardware & systems courses (CSE250–CSE490).",
+  electivePlaceholder: "CSE ___",
+  electiveExample: "e.g. CSE425",
+  searchPlaceholder: "e.g. CSE420",
   expectedSemesters: ["1", "2", "3 (RS)", "4", "5", "6", "7", "8", "9", "10", "11", "12"],
 });
 

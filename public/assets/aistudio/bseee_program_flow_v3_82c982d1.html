@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Recommended Course Sequences for BSEEE Program (Version V3)</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #f4f6f9;
+    color: #111111;
+    padding: 24px;
+    line-height: 1.3;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    background: #ffffff;
+    padding: 24px 28px 30px;
+    border: 1px solid #d1d5db;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: #111111;
+  }
+
+  h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: #111111;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 2.5px solid #111111;
+    font-size: 14px;
+  }
+
+  th, td {
+    border: 1.5px solid #111111;
+    padding: 8px 10px;
+    vertical-align: middle;
+  }
+
+  thead th {
+    font-weight: 700;
+    text-align: center;
+    background-color: #ffffff;
+    border-bottom: 2.5px solid #111111;
+    font-size: 14px;
+    padding: 10px 8px;
+  }
+
+  .year-col {
+    width: 95px;
+    text-align: center;
+    font-weight: 400;
+    border-right: 2px solid #111111;
+  }
+
+  .sem-col {
+    width: 130px;
+    text-align: center;
+    font-weight: 400;
+    border-right: 2px solid #111111;
+  }
+
+  .year-end-row td {
+    border-bottom: 2.5px solid #111111;
+  }
+
+  .course-cell {
+    text-align: left;
+    position: relative;
+  }
+
+  .cell-flex {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .check-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 15px;
+    flex-shrink: 0;
+    user-select: none;
+  }
+
+  .check-green {
+    background-color: #6ab04c;
+  }
+
+  .check-teal {
+    background-color: #00a896;
+  }
+
+  .split-cell {
+    padding: 0;
+  }
+
+  .split-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 100%;
+  }
+
+  .split-inner > div {
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+  }
+
+  .split-inner > div:first-child {
+    border-right: 1.5px solid #111111;
+  }
+
+  .summary-bar {
+    margin-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: #374151;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .legend-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 720px) {
+    body {
+      padding: 10px;
+    }
+    .container {
+      padding: 14px;
+      overflow-x: auto;
+    }
+    table {
+      min-width: 720px;
+    }
+  }
+
+  @media print {
+    body {
+      background: #ffffff;
+      padding: 0;
+    }
+    .container {
+      box-shadow: none;
+      border: none;
+      padding: 0;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>A. Program Flow</h1>
+  <h2>Recommended Course Sequences for BSEEE Program (Version V3)</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="year-col">YEAR</th>
+        <th class="sem-col">SEMESTER</th>
+        <th colspan="4">RECOMMENDED COURSES</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- 1st Year -->
+      <tr>
+        <td class="year-col" rowspan="3">1<sup>st</sup> Year</td>
+        <td class="sem-col">1<sup>st</sup> Semester</td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>ENG 101 (GED)</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>MAT 110 (GED)</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>PHY 111<br>PHY111IL<br>(GED)</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+        <td class="course-cell">CHE 110 (GED)</td>
+      </tr>
+
+      <tr>
+        <td class="sem-col">2<sup>nd</sup> Semester</td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>EEE 101<br>EEE 101L</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>MAT 120</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>PHY112</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>EEE 103<br>EEE 103IL</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+      </tr>
+
+      <tr class="year-end-row">
+        <td class="sem-col">3<sup>rd</sup> Semester<br>(RS)</td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>ENG 102 (GED)</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>HUM 103<br>(GED)</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>EMB101(GED)</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>BNG 103 (GED)</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+      </tr>
+
+      <!-- 2nd Year -->
+      <tr>
+        <td class="year-col" rowspan="3">2<sup>nd</sup> Year</td>
+        <td class="sem-col">4<sup>th</sup> Semester</td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>EEE 203<br>EEE 203L</span>
+            <span class="check-badge check-teal" title="Completed">&#10003;</span>
+          </div>
+        </td>
+        <td class="course-cell">MAT 215</td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>STA 201 (GED)</span>
+            <span class="check-badge check-teal" title="Completed">&#10003;</span>
+          </div>
+        </td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>GED (Art, Humanities)</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td class="sem-col">5<sup>th</sup> Semester</td>
+        <td class="course-cell">EEE 205<br>EEE 205L</td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>MAT 216</span>
+            <span class="check-badge check-green" title="Completed">&#10003;</span>
+          </div>
+        </td>
+        <td class="course-cell">EEE 221<br>EEE 221L</td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>EEE282</span>
+            <span class="check-badge check-teal" title="Completed">&#10003;</span>
+          </div>
+        </td>
+      </tr>
+
+      <tr class="year-end-row">
+        <td class="sem-col">6<sup>th</sup> Semester</td>
+        <td class="course-cell">EEE 241</td>
+        <td class="course-cell">EEE 243</td>
+        <td class="course-cell">EEE 283<br>EEE 283L</td>
+        <td class="course-cell">
+          <div class="cell-flex">
+            <span>GED (Social Science )</span>
+            <span class="check-badge check-teal" title="Completed">&#10003;</span>
+          </div>
+        </td>
+      </tr>
+
+      <!-- 3rd Year -->
+      <tr>
+        <td class="year-col" rowspan="3">3<sup>rd</sup> Year</td>
+        <td class="sem-col">7<sup>th</sup> Semester</td>
+        <td class="course-cell">EEE 305<br>EEE 305L</td>
+        <td class="course-cell">EEE 308<br>EEE 308L</td>
+        <td class="course-cell">EEE 309</td>
+        <td class="course-cell">EEE 359</td>
+      </tr>
+
+      <tr>
+        <td class="sem-col">8<sup>th</sup> Semester</td>
+        <td class="course-cell">EEE 321<br>EEE 321L</td>
+        <td class="course-cell">EEE 341<br>EEE 341L</td>
+        <td class="course-cell">EEE 369</td>
+        <td class="split-cell">
+          <div class="split-inner">
+            <div>EEE 382</div>
+            <div>EEE 383</div>
+          </div>
+        </td>
+      </tr>
+
+      <tr class="year-end-row">
+        <td class="sem-col">9<sup>th</sup> Semester</td>
+        <td class="course-cell">EEE 343<br>EEE 343L</td>
+        <td class="course-cell">EEE 373<br>EEE 373L</td>
+        <td class="course-cell">EEE 384</td>
+        <td class="course-cell">GED (ECST)</td>
+      </tr>
+
+      <!-- 4th Year -->
+      <tr>
+        <td class="year-col" rowspan="3">4<sup>th</sup> Year</td>
+        <td class="sem-col">10<sup>th</sup> Semester</td>
+        <td class="course-cell">EEE 499P<br>[Semester 1]</td>
+        <td class="course-cell">EEE 385</td>
+        <td class="course-cell">Program<br>Elective I</td>
+        <td class="course-cell">GED Open Elective (Art,<br>Humanities / Social<br>Science / ECST)</td>
+      </tr>
+
+      <tr>
+        <td class="sem-col">11<sup>th</sup> Semester</td>
+        <td class="course-cell">EEE 499D<br>[Semester 2]</td>
+        <td class="course-cell">Program<br>Elective II</td>
+        <td class="course-cell">Program<br>Elective III</td>
+        <td class="course-cell"></td>
+      </tr>
+
+      <tr class="year-end-row">
+        <td class="sem-col">12<sup>th</sup> Semester</td>
+        <td class="course-cell">EEE 499C<br>[Semester 3]</td>
+        <td class="course-cell">Program<br>Elective IV</td>
+        <td class="course-cell"></td>
+        <td class="course-cell"></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="summary-bar">
+    <div class="legend-pill">
+      <span class="check-badge check-green" style="width:18px;height:18px;font-size:12px;">&#10003;</span>
+      <span class="check-badge check-teal" style="width:18px;height:18px;font-size:12px;">&#10003;</span>
+      <span>Completed Courses Marked (16 slots)</span>
+    </div>
+    <div>BSEEE Program Curriculum (Version V3)</div>
+  </div>
+</div>
+</body>
+</html>

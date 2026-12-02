@@ -114,15 +114,15 @@ function compareWithReference(major, refList) {
 }
 
 function main() {
-  console.log("=== BRACU CS & CSE Academic Data Validation ===\n");
+  console.log("=== BRACU CS, CSE & EEE Academic Data Validation ===\n");
 
   const configs = listAvailableConfigurations();
-  assert.equal(configs.length, 12, "Expected 12 major+placement configurations");
+  assert.equal(configs.length, 13, "Expected 13 major+placement configurations (6 CS + 6 CSE + 1 EEE)");
 
   const allSeqs = getAllCourseSequences();
-  assert.equal(allSeqs.length, 12, "getAllCourseSequences() must return 12 sequences");
+  assert.equal(allSeqs.length, 13, "getAllCourseSequences() must return 13 sequences");
 
-  // Validate structural rules across all 12 sequences
+  // Validate structural rules across all 13 sequences
   const report = validateAllAcademicData();
   for (const res of report.results) {
     const status = res.valid ? "PASS" : "FAIL";
@@ -136,7 +136,7 @@ function main() {
 
   assert.ok(report.allValid, "Structural validation failed for one or more configurations.");
 
-  // Verify 100% parity with reference HTML files
+  // Verify 100% parity with reference HTML files for CS and CSE (EEE has no legacy HTML reference)
   const csRef = extractReferenceSequences(
     "public/assets/aistudio/bracu_cs_course_sequence_explorer_2719b5d5.html",
     "CS_SEQUENCES",
@@ -158,11 +158,26 @@ function main() {
   assert.equal(cseDiffs.length, 0, "CSE sequences diverged from CSE reference HTML");
 
   allSeqs.forEach((seq) => {
-    const cse400 = seq.courseMap.CSE400;
-    assert.ok(cse400, `${seq.key} must contain CSE400`);
-    assert.equal(cse400.credits, 4, `${seq.key} CSE400 must have 4 credits`);
-    assert.equal(cse400.creditVerified, true, `${seq.key} CSE400 must be creditVerified: true`);
-    assert.equal(cse400.creditSource, "confirmed_by_project_owner");
+    if (seq.major === "CS" || seq.major === "CSE") {
+      const cse400 = seq.courseMap.CSE400;
+      assert.ok(cse400, `${seq.key} must contain CSE400`);
+      assert.equal(cse400.credits, 4, `${seq.key} CSE400 must have 4 credits`);
+      assert.equal(cse400.creditVerified, true, `${seq.key} CSE400 must be creditVerified: true`);
+      assert.equal(cse400.creditSource, "confirmed_by_project_owner");
+    } else if (seq.major === "EEE") {
+      assert.equal(seq.semesters.length, 12, `${seq.key} must have 12 semesters`);
+      assert.equal(seq.stats.totalNodes, 46, `${seq.key} must have 46 nodes`);
+      assert.equal(seq.hasPrerequisites, false, `${seq.key} must have zero prerequisite edges`);
+      assert.equal(seq.semesters[2].sem, "3 (RS)", `${seq.key} Sem 3 must be RS`);
+      assert.equal(seq.semesters[2].isRS, true, `${seq.key} Sem 3 must have isRS=true`);
+      assert.equal(seq.semesters[1].isRS, false, `${seq.key} Sem 2 must not be RS`);
+
+      const unverifiedCount = Object.values(seq.courseMap).filter(
+        (c) => c.credits === null && c.creditVerified === false,
+      ).length;
+      assert.equal(unverifiedCount, 46, `${seq.key} all 46 courses must have unverified null credits`);
+      console.log(`\nEEE+STANDARD (${seq.programMeta.curriculum}) validation: PASS (46 nodes, 12 semesters, 0 prerequisites, unverified credits per source)`);
+    }
   });
 
   // Verify policy compliance on legacy blueprint dataset (CSE+ENG091_MAT092)

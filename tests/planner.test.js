@@ -142,3 +142,38 @@ test("removing, deleting semester, or uncompleting an upstream dependency cascad
   assert.equal(remSem.ok, true);
   assert.deepEqual(remSem.cascadedIds, ["CSE111"]);
 });
+
+test("EEE BSEEE V3 planner allows planning any course in any term and reports unverified credits transparently", () => {
+  const { sequence, configState, plan } = setupPlanner("EEE", "STANDARD");
+  addPlannedSemester(plan); // 4 terms
+
+  const add101 = addCourseToPlan("EEE101", 0, plan, sequence, configState);
+  assert.equal(add101.ok, true);
+  assert.deepEqual(add101.spWarnings, []);
+
+  const add499P = addCourseToPlan("EEE499P", 0, plan, sequence, configState);
+  assert.equal(add499P.ok, true);
+  assert.deepEqual(add499P.spWarnings, []);
+
+  assert.equal(addCourseToPlan("ELEC_1", 1, plan, sequence, configState).ok, true);
+  assert.equal(addCourseToPlan("GENED_4", 1, plan, sequence, configState).ok, true);
+  assert.equal(addCourseToPlan("EEE382", 2, plan, sequence, configState).ok, true);
+  assert.equal(addCourseToPlan("EEE383", 2, plan, sequence, configState).ok, true);
+
+  const sem0Stats = computeSemesterPlanStats(plan.semesters[0], sequence);
+  assert.equal(sem0Stats.courseCount, 2);
+  assert.equal(sem0Stats.verifiedCredits, 0);
+  assert.equal(sem0Stats.unverifiedCount, 2);
+  assert.equal(sem0Stats.creditSummaryText, "2 courses with unverified credits");
+
+  const overall = computeOverallPlanStats(plan, sequence);
+  assert.equal(overall.totalCourses, 6);
+  assert.equal(overall.totalVerifiedCredits, 0);
+  assert.equal(overall.totalUnverifiedCourses, 6);
+
+  // Removing EEE101 causes zero cascades under V3
+  const remRes = removeCourseFromPlan("EEE101", plan, sequence, configState);
+  assert.equal(remRes.ok, true);
+  assert.deepEqual(remRes.cascadedIds, []);
+  assert.equal(reconcilePlanWithPrerequisites(plan, sequence, configState).cascadedIds.length, 0);
+});

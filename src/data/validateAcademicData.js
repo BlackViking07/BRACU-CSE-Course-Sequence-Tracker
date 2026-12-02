@@ -1,11 +1,14 @@
-import { CATEGORIES, MAJORS, MAJOR_LIST, PLACEMENT_LIST } from "./constants.js";
+import { CATEGORIES, MAJORS, getAllConfigPairs } from "./constants.js";
+import { EEE_COURSE_CATALOG } from "./courseCatalog.js";
 import { CS_PROGRAM_META } from "./csSequences.js";
 import { CSE_PROGRAM_META } from "./cseSequences.js";
+import { EEE_PREREQUISITES, EEE_PROGRAM_META } from "./eeeSequences.js";
 import { getCourseSequence } from "./sequenceService.js";
 
 const EXPECTED_SEMESTERS = {
   [MAJORS.CS]: CS_PROGRAM_META.expectedSemesters,
   [MAJORS.CSE]: CSE_PROGRAM_META.expectedSemesters,
+  [MAJORS.EEE]: EEE_PROGRAM_META.expectedSemesters,
 };
 
 /**
@@ -185,23 +188,94 @@ export function validateSingleSequence(seq) {
     }
   }
 
-  // 5. Elective count check
+  // 5. Elective count check driven by program metadata
   const electiveCount = seq.stats.byCategory.elective || 0;
-  const expectedElectives = seq.major === MAJORS.CS ? 7 : 2;
+  const expectedElectives = seq.electiveCount;
   if (electiveCount !== expectedElectives) {
     errors.push(
       `Expected ${expectedElectives} elective slots for ${seq.major}, found ${electiveCount}.`,
     );
   }
 
-  // 6. CSE260 direct-availability invariant (no HP or SP prerequisites)
-  const cse260 = seq.courseMap?.CSE260;
-  if (!cse260) {
-    errors.push(`Expected CSE260 to exist in ${seq.key}.`);
-  } else if (cse260.hp.length > 0 || cse260.sp.length > 0) {
-    errors.push(
-      `CSE260 must have empty hp[] and sp[] in ${seq.key}, found hp=${JSON.stringify(cse260.hp)} sp=${JSON.stringify(cse260.sp)}.`,
-    );
+  // 6. Program-specific structural & prerequisite invariants
+  if (seq.major === MAJORS.CS || seq.major === MAJORS.CSE) {
+    const cse260 = seq.courseMap?.CSE260;
+    if (!cse260) {
+      errors.push(`Expected CSE260 to exist in ${seq.key}.`);
+    } else if (cse260.hp.length > 0 || cse260.sp.length > 0) {
+      errors.push(
+        `CSE260 must have empty hp[] and sp[] in ${seq.key}, found hp=${JSON.stringify(cse260.hp)} sp=${JSON.stringify(cse260.sp)}.`,
+      );
+    }
+  } else if (seq.major === MAJORS.EEE) {
+    if (seq.semesters.length !== EEE_PROGRAM_META.totalSemesters) {
+      errors.push(
+        `Expected ${EEE_PROGRAM_META.totalSemesters} semesters for ${seq.key}, found ${seq.semesters.length}.`,
+      );
+    }
+
+    for (const courseId of Object.keys(seq.courseMap)) {
+      if (!Object.prototype.hasOwnProperty.call(EEE_COURSE_CATALOG, courseId)) {
+        errors.push(`Course "${courseId}" in ${seq.key} does not exist in EEE_COURSE_CATALOG.`);
+      }
+    }
+    for (const catalogId of Object.keys(EEE_COURSE_CATALOG)) {
+      if (!Object.prototype.hasOwnProperty.call(seq.courseMap, catalogId)) {
+        errors.push(`Catalog course "${catalogId}" is missing from ${seq.key} sequence.`);
+      }
+    }
+
+    for (const [kind, edgeMap] of [
+      ["HP", EEE_PREREQUISITES.hp],
+      ["SP", EEE_PREREQUISITES.sp],
+    ]) {
+      for (const [targetId, prereqIds] of Object.entries(edgeMap)) {
+        if (!EEE_COURSE_CATALOG[targetId] || !seq.courseMap[targetId]) {
+          errors.push(`EEE ${kind} edge target "${targetId}" does not exist in catalog/sequence.`);
+        }
+        for (const prereqId of prereqIds) {
+          if (!EEE_COURSE_CATALOG[prereqId] || !seq.courseMap[prereqId]) {
+            errors.push(`EEE ${kind} edge source "${prereqId}" -> "${targetId}" does not exist in catalog/sequence.`);
+          }
+        }
+      }
+    }
+
+    const editableGenEdCount = Object.values(seq.courseMap).filter(
+      (c) => c.cat === "gened" && c.editable,
+    ).length;
+    if (editableGenEdCount !== EEE_PROGRAM_META.gedSlotCount) {
+      errors.push(
+        `Expected ${EEE_PROGRAM_META.gedSlotCount} editable GED slots for ${seq.key}, found ${editableGenEdCount}.`,
+      );
+    }
+
+    const thesisCount = seq.stats.byCategory.thesis || 0;
+    if (thesisCount !== EEE_PROGRAM_META.thesisCount) {
+      errors.push(
+        `Expected ${EEE_PROGRAM_META.thesisCount} thesis nodes for ${seq.key}, found ${thesisCount}.`,
+      );
+    }
+
+    if (
+      Object.keys(EEE_PREREQUISITES.hp).length > 0 ||
+      Object.keys(EEE_PREREQUISITES.sp).length > 0
+    ) {
+      errors.push(`Expected 0 prerequisite edges for ${seq.key} (${EEE_PROGRAM_META.curriculum}).`);
+    }
+
+    for (const course of Object.values(seq.courseMap)) {
+      if (course.credits !== null || course.creditVerified !== false) {
+        errors.push(
+          `Expected unverified null credits on EEE V3 course "${course.id}", found credits=${course.credits}, creditVerified=${course.creditVerified}.`,
+        );
+      }
+      if (course.title !== null || course.titleVerified !== false) {
+        errors.push(
+          `Expected null/unverified title on EEE V3 course "${course.id}".`,
+        );
+      }
+    }
   }
 
   return {
@@ -219,19 +293,18 @@ export function validateSingleSequence(seq) {
 }
 
 /**
- * Validates all 12 (major × placementCombination) configurations.
+ * Validates all 13 (major × placementCombination) configurations.
  */
 export function validateAllAcademicData() {
+  const pairs = getAllConfigPairs();
   const results = [];
 
-  for (const major of MAJOR_LIST) {
-    for (const placement of PLACEMENT_LIST) {
-      const seq = getCourseSequence(major, placement);
-      results.push(validateSingleSequence(seq));
-    }
+  for (const { major, placementCombination } of pairs) {
+    const seq = getCourseSequence(major, placementCombination);
+    results.push(validateSingleSequence(seq));
   }
 
-  const allValid = results.length === 12 && results.every((r) => r.valid);
+  const allValid = results.length === pairs.length && results.every((r) => r.valid);
 
   return {
     totalConfigurations: results.length,

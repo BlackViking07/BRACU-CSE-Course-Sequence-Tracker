@@ -78,9 +78,26 @@ export function getEditableSlotTitle(course) {
   return course.code;
 }
 
+export function getEditablePlaceholder(course, major, compact = false) {
+  if (!course?.editable) return "";
+  if (course.cat === "elective") {
+    if (major === "EEE") {
+      return compact ? "EEE ___" : "e.g. EEE 411";
+    }
+    return compact ? "CSE ___" : "e.g. CSE425";
+  }
+  return compact ? "GenEd code" : "e.g. SOC101";
+}
+
 export function formatCreditsLabel(course) {
   if (course.isMilestone) {
     return "Milestone (Not a course)";
+  }
+  if (
+    course.creditSource === "reference_deferred_excluded" ||
+    course.id === "CSE400_EXP"
+  ) {
+    return "0 credits (If deferred)";
   }
   if (course.isOptionalDeferred) {
     return "0 credits (If deferred)";
@@ -402,6 +419,8 @@ export function matchesSearchQuery(course, query, configState) {
   const q = (query || "").trim().toLowerCase();
   if (!q) return true;
   const custom = (configState?.text?.[course.id] || "").toLowerCase();
+  const titleText = (course.title || "").toLowerCase();
+  const slotTitleText = (getEditableSlotTitle(course) || "").toLowerCase();
   const catLabel = getCategoryMeta(course.cat).label.toLowerCase();
   const hpText = (course.hp || []).join(" ").toLowerCase();
   const spText = (course.sp || []).join(" ").toLowerCase();
@@ -409,6 +428,8 @@ export function matchesSearchQuery(course, query, configState) {
   return (
     course.id.toLowerCase().includes(q) ||
     course.code.toLowerCase().includes(q) ||
+    titleText.includes(q) ||
+    slotTitleText.includes(q) ||
     custom.includes(q) ||
     catLabel.includes(q) ||
     hpText.includes(q) ||

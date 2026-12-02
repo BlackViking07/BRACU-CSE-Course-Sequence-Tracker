@@ -2,7 +2,8 @@ import {
   CATEGORIES,
   MAJOR_LIST,
   PLACEMENT_LABELS,
-  PLACEMENT_LIST,
+  getPlacementsForMajor,
+  majorUsesPlacementChoice,
 } from "../../data/constants.js";
 import { icon } from "../icons.js";
 import {
@@ -10,6 +11,7 @@ import {
   getCategoryMeta,
   getCourseDisplayCode,
   getCourseStateFlags,
+  getEditablePlaceholder,
   getEditableSlotTitle,
   isCourseDone,
   matchesSearchQuery,
@@ -106,6 +108,7 @@ function renderCourseCard(course, sequence, configState, selectedCourseId) {
     : "";
 
   const customVal = configState.text?.[course.id] ?? "";
+  const hasPrereqEdges = sequence.hasPrerequisites !== false;
   const creditText =
     course.isMilestone || course.isOptionalDeferred || course.credits === 0
       ? formatCreditsLabel(course)
@@ -118,7 +121,7 @@ function renderCourseCard(course, sequence, configState, selectedCourseId) {
       role="button"
       aria-pressed="${flags.isSelected ? "true" : "false"}"
       aria-label="${escapeHtml(displayCode)}, ${escapeHtml(cat.label)}, ${escapeHtml(stateVis.badgeText)}"
-      class="group relative rounded-md ${cat.topStripe} ${stateVis.cardClass} p-3 flex flex-col justify-between gap-2.5 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+      class="group relative min-w-0 rounded-md ${cat.topStripe} ${stateVis.cardClass} p-3 flex flex-col justify-between gap-2.5 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
       
       <!-- Top Row: Category & Completion Checkbox -->
       <div class="flex items-start justify-between gap-2">
@@ -140,16 +143,18 @@ function renderCourseCard(course, sequence, configState, selectedCourseId) {
       </div>
 
       <!-- Course Code / Editable Slot -->
-      <div>
+      <div class="min-w-0">
         ${
           course.editable
-            ? `<div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">${escapeHtml(slotTitle)}</div>
+            ? `<div class="mb-1">
+                 <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug break-words">${escapeHtml(slotTitle)}</span>
+               </div>
                <input type="text"
                  data-action="edit-course-code"
                  data-course-id="${escapeHtml(course.id)}"
                  data-stop-card-select="true"
                  value="${escapeHtml(customVal)}"
-                 placeholder="${course.cat === "elective" ? "Enter CSE elective code" : "Enter GenEd code"}"
+                 placeholder="${escapeHtml(getEditablePlaceholder(course, sequence.major, true))}"
                  aria-label="Custom course code for ${escapeHtml(course.code)}"
                  class="w-full px-2 py-1 text-xs font-mono font-semibold rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 dark:focus:border-blue-400" />`
             : `<div class="font-mono text-sm sm:text-[15px] font-bold tracking-tight ${
@@ -170,26 +175,28 @@ function renderCourseCard(course, sequence, configState, selectedCourseId) {
       <!-- Prereqs & State Row -->
       <div class="space-y-1.5 pt-1 border-t border-slate-200/70 dark:border-slate-800/80">
         ${
-          hpText || spText
-            ? `<div class="text-[11px] leading-snug space-y-0.5">
-                ${
-                  hpText
-                    ? `<div class="text-slate-700 dark:text-slate-300">
-                        <span class="font-mono font-bold text-rose-700 dark:text-rose-400">HP:</span>
-                        <span class="font-mono">${escapeHtml(hpText)}</span>
-                       </div>`
-                    : ""
-                }
-                ${
-                  spText
-                    ? `<div class="text-slate-700 dark:text-slate-300">
-                        <span class="font-mono font-bold text-amber-700 dark:text-amber-400">SP:</span>
-                        <span class="font-mono">${escapeHtml(spText)}</span>
-                       </div>`
-                    : ""
-                }
-               </div>`
-            : `<div class="text-[11px] text-slate-400 dark:text-slate-500">No prerequisites</div>`
+          hasPrereqEdges
+            ? hpText || spText
+              ? `<div class="text-[11px] leading-snug space-y-0.5">
+                  ${
+                    hpText
+                      ? `<div class="text-slate-700 dark:text-slate-300">
+                          <span class="font-mono font-bold text-rose-700 dark:text-rose-400">HP:</span>
+                          <span class="font-mono">${escapeHtml(hpText)}</span>
+                         </div>`
+                      : ""
+                  }
+                  ${
+                    spText
+                      ? `<div class="text-slate-700 dark:text-slate-300">
+                          <span class="font-mono font-bold text-amber-700 dark:text-amber-400">SP:</span>
+                          <span class="font-mono">${escapeHtml(spText)}</span>
+                         </div>`
+                      : ""
+                  }
+                 </div>`
+              : `<div class="text-[11px] text-slate-400 dark:text-slate-500">No prerequisites</div>`
+            : ""
         }
 
         <div class="flex items-center justify-between gap-2 pt-0.5">
@@ -234,6 +241,7 @@ export function renderCourseDetailsContent({
   const cat = getCategoryMeta(course.cat);
   const flags = getCourseStateFlags(course, sequence, configState, course.id);
   const displayCode = getCourseDisplayCode(course, configState.text);
+  const hasPrereqEdges = sequence.hasPrerequisites !== false;
 
   const renderLinkList = (ids, emptyLabel, tone) => {
     if (!ids || ids.length === 0) {
@@ -282,7 +290,7 @@ export function renderCourseDetailsContent({
       <!-- Header -->
       <div class="p-5 space-y-3">
         <div class="flex items-start justify-between gap-3">
-          <div>
+          <div class="min-w-0">
             <div class="text-[11px] font-semibold uppercase tracking-wider ${cat.accentText}">
               ${escapeHtml(cat.label)} · Semester ${escapeHtml(course.semester)}
             </div>
@@ -346,7 +354,7 @@ export function renderCourseDetailsContent({
                   data-action="edit-course-code"
                   data-course-id="${escapeHtml(course.id)}"
                   value="${escapeHtml(configState.text?.[course.id] ?? "")}"
-                  placeholder="${course.cat === "elective" ? "e.g. CSE425" : "e.g. SOC101"}"
+                  placeholder="${escapeHtml(getEditablePlaceholder(course, sequence.major, false))}"
                   class="w-full px-3 py-1.5 text-sm font-mono rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 dark:focus:border-blue-400" />
                </div>`
             : ""
@@ -370,61 +378,70 @@ export function renderCourseDetailsContent({
         }
       </div>
 
-      <!-- Hard Prerequisites -->
-      <div class="p-5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
-            ${icon("shieldAlert", "w-3.5 h-3.5")}
-            <span>Hard Prerequisites (HP)</span>
-          </h4>
-          <span class="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">${course.hp.length}</span>
-        </div>
-        ${renderLinkList(course.hp, "No hard prerequisites required.", "hp")}
-      </div>
+      ${
+        !hasPrereqEdges
+          ? `<div class="p-5">
+               <div class="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2">
+                 ${icon("info", "w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5")}
+                 <span>The BSEEE V3 sheet does not list prerequisites, so none are enforced for EEE.</span>
+               </div>
+             </div>`
+          : `<!-- Hard Prerequisites -->
+             <div class="p-5 space-y-2.5">
+               <div class="flex items-center justify-between">
+                 <h4 class="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+                   ${icon("shieldAlert", "w-3.5 h-3.5")}
+                   <span>Hard Prerequisites (HP)</span>
+                 </h4>
+                 <span class="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">${course.hp.length}</span>
+               </div>
+               ${renderLinkList(course.hp, "No hard prerequisites required.", "hp")}
+             </div>
 
-      <!-- Soft Prerequisites -->
-      <div class="p-5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-            ${icon("gitBranch", "w-3.5 h-3.5")}
-            <span>Soft Prerequisites (SP)</span>
-          </h4>
-          <span class="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">${course.sp.length}</span>
-        </div>
-        ${renderLinkList(course.sp, "No soft prerequisites recommended.", "sp")}
-      </div>
+             <!-- Soft Prerequisites -->
+             <div class="p-5 space-y-2.5">
+               <div class="flex items-center justify-between">
+                 <h4 class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                   ${icon("gitBranch", "w-3.5 h-3.5")}
+                   <span>Soft Prerequisites (SP)</span>
+                 </h4>
+                 <span class="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">${course.sp.length}</span>
+               </div>
+               ${renderLinkList(course.sp, "No soft prerequisites recommended.", "sp")}
+             </div>
 
-      <!-- Unlocked Downstream Courses -->
-      <div class="p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 flex items-center gap-1.5">
-            ${icon("unlock", "w-3.5 h-3.5")}
-            <span>Unlocks Courses</span>
-          </h4>
-          <span class="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">${(course.unlocksHp?.length || 0) + (course.unlocksSp?.length || 0)}</span>
-        </div>
-        ${
-          course.unlocksHp?.length
-            ? `<div>
-                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">Direct Hard-Prereq Dependents</div>
-                ${renderLinkList(course.unlocksHp, "", "unlock")}
-               </div>`
-            : ""
-        }
-        ${
-          course.unlocksSp?.length
-            ? `<div>
-                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">Soft-Linked Dependents</div>
-                ${renderLinkList(course.unlocksSp, "", "unlock")}
-               </div>`
-            : ""
-        }
-        ${
-          !course.unlocksHp?.length && !course.unlocksSp?.length
-            ? `<p class="text-xs text-slate-500 dark:text-slate-400">Terminal course or slot — does not unlock further courses.</p>`
-            : ""
-        }
-      </div>
+             <!-- Unlocked Downstream Courses -->
+             <div class="p-5 space-y-3">
+               <div class="flex items-center justify-between">
+                 <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 flex items-center gap-1.5">
+                   ${icon("unlock", "w-3.5 h-3.5")}
+                   <span>Unlocks Courses</span>
+                 </h4>
+                 <span class="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">${(course.unlocksHp?.length || 0) + (course.unlocksSp?.length || 0)}</span>
+               </div>
+               ${
+                 course.unlocksHp?.length
+                   ? `<div>
+                       <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">Direct Hard-Prereq Dependents</div>
+                       ${renderLinkList(course.unlocksHp, "", "unlock")}
+                      </div>`
+                   : ""
+               }
+               ${
+                 course.unlocksSp?.length
+                   ? `<div>
+                       <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">Soft-Linked Dependents</div>
+                       ${renderLinkList(course.unlocksSp, "", "unlock")}
+                      </div>`
+                   : ""
+               }
+               ${
+                 !course.unlocksHp?.length && !course.unlocksSp?.length
+                   ? `<p class="text-xs text-slate-500 dark:text-slate-400">Terminal course or slot — does not unlock further courses.</p>`
+                   : ""
+               }
+             </div>`
+      }
     </div>
   `;
 }
@@ -437,22 +454,34 @@ export function renderSequenceView({
 }) {
   const { searchQuery, categoryFilter, stateFilter, selectedCourseId } = uiState;
 
-  const placementSelectOptions = PLACEMENT_LIST.map((p) => {
-    return `<option value="${p}" ${p === appState.placement ? "selected" : ""}>${escapeHtml(PLACEMENT_LABELS[p])}</option>`;
-  }).join("");
+  const usesPlacement = majorUsesPlacementChoice(appState.major);
+  const placementSelectOptions = usesPlacement
+    ? getPlacementsForMajor(appState.major)
+        .map((p) => {
+          return `<option value="${p}" ${p === appState.placement ? "selected" : ""}>${escapeHtml(PLACEMENT_LABELS[p])}</option>`;
+        })
+        .join("")
+    : "";
 
+  const hasPrereqEdges = sequence.hasPrerequisites !== false;
   const categoryFilterOptions = [
     `<option value="all" ${categoryFilter === "all" ? "selected" : ""}>All Categories</option>`,
-    ...Object.entries(CATEGORIES).map(([k, v]) => {
-      return `<option value="${k}" ${categoryFilter === k ? "selected" : ""}>${escapeHtml(v.label)}</option>`;
-    }),
+    ...Object.entries(CATEGORIES)
+      .filter(([k]) => (sequence.stats?.byCategory?.[k] || 0) > 0)
+      .map(([k, v]) => {
+        const label =
+          k === "thesis" && sequence.major === "EEE"
+            ? "Thesis / Project"
+            : v.label;
+        return `<option value="${k}" ${categoryFilter === k ? "selected" : ""}>${escapeHtml(label)}</option>`;
+      }),
   ].join("");
 
   const stateFilterOptions = [
     { id: "all", label: "All States" },
     { id: "ready", label: "Ready to Take" },
     { id: "completed", label: "Completed" },
-    { id: "locked", label: "Locked (HP Unmet)" },
+    ...(hasPrereqEdges ? [{ id: "locked", label: "Locked (HP Unmet)" }] : []),
   ]
     .map(
       (opt) =>
@@ -542,7 +571,11 @@ export function renderSequenceView({
               ${escapeHtml(sequence.major)} Course Sequence
             </h1>
             <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-              ${escapeHtml(sequence.programTitle)} · Placement <span class="font-mono font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(sequence.label)}</span>
+              ${escapeHtml(sequence.programTitle)}${
+                usesPlacement
+                  ? ` · Placement <span class="font-mono font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(sequence.label)}</span>`
+                  : ` · ${escapeHtml(sequence.totalSemesters)} Semesters`
+              }
             </p>
           </div>
 
@@ -559,11 +592,15 @@ export function renderSequenceView({
               }).join("")}
             </div>
 
-            <label class="sr-only" for="seqPlacementSelect">Placement Combination</label>
-            <select id="seqPlacementSelect" data-action="select-placement-dropdown"
-              class="px-3 py-1.5 text-xs font-mono font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-600 cursor-pointer">
-              ${placementSelectOptions}
-            </select>
+            ${
+              usesPlacement
+                ? `<label class="sr-only" for="seqPlacementSelect">Placement Combination</label>
+                   <select id="seqPlacementSelect" data-action="select-placement-dropdown"
+                     class="px-3 py-1.5 text-xs font-mono font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-600 cursor-pointer">
+                     ${placementSelectOptions}
+                   </select>`
+                : ""
+            }
           </div>
         </div>
 
@@ -575,7 +612,7 @@ export function renderSequenceView({
             </span>
             <input type="search" id="courseSearchInput" data-action="search-courses"
               value="${escapeHtml(searchQuery)}"
-              placeholder="Search code, custom GenEd/Elective, or prereq (e.g. CSE220)..."
+              placeholder="Search code, custom slots, or prereq (${escapeHtml(sequence.programMeta?.searchPlaceholder || "e.g. CSE220")})..."
               aria-label="Search courses"
               class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-blue-600 dark:focus:border-blue-400" />
           </div>
@@ -594,14 +631,26 @@ export function renderSequenceView({
         <!-- Accessible State Key (Non-color icon + text + border) -->
         <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600 dark:text-slate-300">
           <span class="font-semibold text-slate-800 dark:text-slate-100">Card States:</span>
-          <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400">${icon("lock", "w-3.5 h-3.5")} Normal / Locked</span>
+          ${hasPrereqEdges ? `<span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400">${icon("lock", "w-3.5 h-3.5")} Normal / Locked</span>` : ""}
           <span class="inline-flex items-center gap-1.5 text-sky-700 dark:text-sky-300 font-medium">${icon("unlock", "w-3.5 h-3.5")} Ready</span>
           <span class="inline-flex items-center gap-1.5 text-blue-700 dark:text-blue-400 font-semibold">${icon("focus", "w-3.5 h-3.5")} Selected</span>
-          <span class="inline-flex items-center gap-1.5 text-rose-700 dark:text-rose-400 font-semibold">${icon("shieldAlert", "w-3.5 h-3.5")} Hard Prereq</span>
-          <span class="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-semibold">${icon("gitBranch", "w-3.5 h-3.5")} Soft Prereq</span>
-          <span class="inline-flex items-center gap-1.5 text-indigo-700 dark:text-indigo-400 font-semibold">${icon("arrowDownRight", "w-3.5 h-3.5")} Unlocked</span>
+          ${
+            hasPrereqEdges
+              ? `<span class="inline-flex items-center gap-1.5 text-rose-700 dark:text-rose-400 font-semibold">${icon("shieldAlert", "w-3.5 h-3.5")} Hard Prereq</span>
+                 <span class="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-semibold">${icon("gitBranch", "w-3.5 h-3.5")} Soft Prereq</span>
+                 <span class="inline-flex items-center gap-1.5 text-indigo-700 dark:text-indigo-400 font-semibold">${icon("arrowDownRight", "w-3.5 h-3.5")} Unlocked</span>`
+              : ""
+          }
           <span class="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-semibold">${icon("checkCircle", "w-3.5 h-3.5")} Completed</span>
         </div>
+        ${
+          !hasPrereqEdges
+            ? `<div data-v3-prereq-notice="true" class="rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                 ${icon("info", "w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0")}
+                 <span>The BSEEE V3 sheet does not list prerequisites, so none are enforced for EEE.</span>
+               </div>`
+            : ""
+        }
       </section>
 
       <!-- Main Sequence + Desktop Sticky Inspector -->

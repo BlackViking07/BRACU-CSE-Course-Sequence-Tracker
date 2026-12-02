@@ -117,3 +117,38 @@ test("waiving a foundation course satisfies downstream hard prerequisites", () =
   assert.equal(toggleCourseCompletion("ENG101", true, sequence, configState).ok, true);
   assert.equal(toggleCourseCompletion("ENG102", true, sequence, configState).ok, true);
 });
+
+test("EEE BSEEE V3 has zero prerequisite edges so all 46 courses start available and toggle freely without cascades", () => {
+  const { sequence, configState } = makeFreshState("EEE", "STANDARD");
+  const allCourses = Object.values(sequence.courseMap);
+  assert.equal(allCourses.length, 46);
+  assert.equal(sequence.hasPrerequisites, false);
+
+  for (const course of allCourses) {
+    assert.deepEqual(course.hp, []);
+    assert.deepEqual(course.sp, []);
+    const flags = getCourseStateFlags(course, sequence, configState, null);
+    assert.equal(flags.isLocked, false);
+    assert.equal(flags.isReady, true);
+    assert.equal(flags.hasSoftWarning, false);
+
+    const explanation = explainCourseEligibility(course, sequence, configState);
+    assert.equal(explanation.statusTone, "available");
+    assert.equal(explanation.spWarningText, null);
+  }
+
+  // Completing upper-level / thesis nodes directly succeeds without prior courses
+  assert.equal(toggleCourseCompletion("EEE499C", true, sequence, configState).ok, true);
+  assert.equal(toggleCourseCompletion("EEE499P", true, sequence, configState).ok, true);
+  assert.equal(toggleCourseCompletion("EEE373", true, sequence, configState).ok, true);
+  assert.equal(toggleCourseCompletion("ENG101", true, sequence, configState).ok, true);
+
+  // Unchecking any course produces zero cascades
+  const uncheck = toggleCourseCompletion("ENG101", false, sequence, configState);
+  assert.equal(uncheck.ok, true);
+  assert.deepEqual(uncheck.cascadedIds, []);
+  assert.equal(configState.done.EEE499C, true);
+  assert.equal(configState.done.EEE499P, true);
+  assert.equal(configState.done.EEE373, true);
+});
+

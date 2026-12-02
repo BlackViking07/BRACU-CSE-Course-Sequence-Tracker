@@ -1,5 +1,9 @@
 import {
+  PLACEMENT_COMBINATIONS,
   PLACEMENT_LABELS,
+  getPlacementsForMajor,
+  isValidMajorPlacementPair,
+  majorUsesPlacementChoice,
   normalizeMajor,
   normalizePlacementCombination,
 } from "../data/constants.js";
@@ -15,9 +19,12 @@ import {
   CURRENT_SCHEMA_VERSION,
   MAX_IMPORT_BYTES,
   buildExportPayload,
+  consumePendingMigrationNotice,
   getConfigState,
+  getSavedPlacementForMajor,
   hasValidProfile,
   loadAppState,
+  rememberPlacement,
   resetConfigState,
   saveAppState,
   validateAndPrepareImport,
@@ -80,6 +87,8 @@ const uiState = {
     draftMajor: appState.major,
     draftPlacement: appState.placement,
     draftName: appState.studentName || "",
+    isPlacementPickerOnly: false,
+    returnToView: null,
   },
 };
 
@@ -181,6 +190,13 @@ function renderHeader(sequence) {
     `;
   }).join("");
 
+  const headerTrackText = majorUsesPlacementChoice(sequence.major)
+    ? `${sequence.major} (${PLACEMENT_LABELS[sequence.placementCombination]})`
+    : sequence.major;
+  const mobileTrackText = majorUsesPlacementChoice(sequence.major)
+    ? `${sequence.major} · ${sequence.label}`
+    : sequence.major;
+
   headerEl.innerHTML = `
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <button type="button" data-action="navigate" data-view="roadmap"
@@ -192,7 +208,7 @@ function renderHeader(sequence) {
           BRACU Course Roadmap
         </span>
         <span class="hidden sm:inline-block font-mono text-[11px] font-semibold tracking-wide text-[#4F46E5] dark:text-[#818CF8] pl-2.5 border-l border-[#E2E8F0] dark:border-[#334155] whitespace-nowrap">
-          CSE
+          ${escapeHtml(sequence.major)}
         </span>
       </button>
 
@@ -202,12 +218,12 @@ function renderHeader(sequence) {
 
       <div class="flex items-center gap-2 shrink-0">
         <button type="button" data-action="navigate" data-view="settings"
-          title="Profile and placement settings"
+          title="Profile and academic settings"
           class="hidden lg:inline-flex min-h-[44px] items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E2E8F0] bg-[#F5F7FB] text-[13px] font-medium text-[#172B4D] hover:border-[#2563EB] hover:bg-white dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F1F5F9] dark:hover:border-[#60A5FA] whitespace-nowrap cursor-pointer transition-all">
           ${icon("user", "w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]")}
           <span>${profileLabel}</span>
           <span class="text-[#CBD5E1] dark:text-[#475569]">·</span>
-          <span class="font-mono font-semibold text-[#4F46E5] dark:text-[#818CF8]">${escapeHtml(sequence.major)} (${escapeHtml(PLACEMENT_LABELS[sequence.placementCombination])})</span>
+          <span class="font-mono font-semibold text-[#4F46E5] dark:text-[#818CF8]">${escapeHtml(headerTrackText)}</span>
         </button>
 
         <button type="button" data-action="toggle-theme"
@@ -233,7 +249,7 @@ function renderHeader(sequence) {
             ${mobileNavHtml}
             <div class="pt-2.5 mt-2 border-t border-[#E2E8F0] dark:border-[#334155] flex items-center justify-between text-[13px] text-[#64748B] dark:text-[#94A3B8] px-1">
               <span>${profileLabel}</span>
-              <span class="font-mono font-semibold text-[#4F46E5] dark:text-[#818CF8]">${escapeHtml(sequence.major)} · ${escapeHtml(sequence.label)}</span>
+              <span class="font-mono font-semibold text-[#4F46E5] dark:text-[#818CF8]">${escapeHtml(mobileTrackText)}</span>
             </div>
            </div>`
         : ""
@@ -287,6 +303,10 @@ function renderConfirmModal(sequence, configState) {
     (v) => v === true,
   ).length;
 
+  const resetTrackText = majorUsesPlacementChoice(sequence.major)
+    ? `${sequence.major} · ${sequence.label}`
+    : sequence.major;
+
   modalEl.classList.remove("hidden");
   modalEl.innerHTML = `
     <div data-action="close-reset-dialog" class="fixed inset-0 bg-[#0B1220]/65 backdrop-blur-[2px]"></div>
@@ -302,11 +322,11 @@ function renderConfirmModal(sequence, configState) {
           </h2>
           <p class="text-sm sm:text-[15px] text-[#334155] dark:text-[#CBD5E1] mt-1.5 leading-relaxed">
             This will clear completion data (${completedCount} completed${waivedCount > 0 ? `, ${waivedCount} waived` : ""}) and custom course codes for
-            <span class="font-mono font-semibold text-[#172B4D] dark:text-[#F1F5F9]">${escapeHtml(sequence.major)} · ${escapeHtml(sequence.label)}</span>
+            <span class="font-mono font-semibold text-[#172B4D] dark:text-[#F1F5F9]">${escapeHtml(resetTrackText)}</span>
             only.
           </p>
           <p class="text-[13px] sm:text-sm text-[#64748B] dark:text-[#94A3B8] mt-2 leading-relaxed">
-            Progress saved for all other majors and placement combinations will remain untouched.
+            Progress saved for all other majors and tracks will remain untouched.
           </p>
         </div>
       </div>
@@ -327,6 +347,9 @@ function renderConfirmModal(sequence, configState) {
 
 function formatTrackLabel(cfgKey) {
   const [major, placement] = String(cfgKey).split("+");
+  if (!majorUsesPlacementChoice(major)) {
+    return major || cfgKey;
+  }
   const pLabel = PLACEMENT_LABELS[placement] || placement || "";
   return pLabel ? `${major} · ${pLabel}` : cfgKey;
 }
@@ -359,15 +382,27 @@ function renderImportModal() {
     }
   })();
 
+  const formatProfileSummary = (major, placement, name) => {
+    if (!major || !placement) return null;
+    const base = majorUsesPlacementChoice(major)
+      ? `${major} · ${PLACEMENT_LABELS[placement] || placement}`
+      : major;
+    return `${base}${name ? ` (${name})` : ""}`;
+  };
+
   const currentProfileText =
-    preview.currentMajor && preview.currentPlacement
-      ? `${preview.currentMajor} · ${PLACEMENT_LABELS[preview.currentPlacement] || preview.currentPlacement}${preview.currentName ? ` (${preview.currentName})` : ""}`
-      : "No active profile";
+    formatProfileSummary(
+      preview.currentMajor,
+      preview.currentPlacement,
+      preview.currentName,
+    ) || "No active profile";
 
   const incomingProfileText =
-    preview.incomingMajor && preview.incomingPlacement
-      ? `${preview.incomingMajor} · ${PLACEMENT_LABELS[preview.incomingPlacement] || preview.incomingPlacement}${preview.incomingName ? ` (${preview.incomingName})` : ""}`
-      : "Unconfigured profile (setup required)";
+    formatProfileSummary(
+      preview.incomingMajor,
+      preview.incomingPlacement,
+      preview.incomingName,
+    ) || "Unconfigured profile (setup required)";
 
   const trackRowsHtml =
     preview.trackDiffs.length === 0
@@ -877,6 +912,34 @@ function exportCurrentProgress() {
   showToast("Full progress backup exported as JSON.", "success");
 }
 
+function completeOnboarding({
+  major,
+  placement,
+  name,
+  targetView = "roadmap",
+}) {
+  appState.onboardingCompleted = true;
+  appState.major = major;
+  appState.placement = placement;
+  rememberPlacement(appState, major, placement);
+  appState.studentName = (name || "").trim();
+  uiState.onboarding.active = false;
+  uiState.onboarding.isPlacementPickerOnly = false;
+  uiState.onboarding.returnToView = null;
+  uiState.activeView = targetView || "roadmap";
+  uiState.selectedCourseId = null;
+  uiState.hoveredCourseId = null;
+  uiState.detailModalOpen = false;
+  uiState.planner.targetSemIndex = 0;
+  saveAppState(appState);
+  renderApp();
+  window.scrollTo({ top: 0, behavior: getScrollBehavior() });
+  const labelText = majorUsesPlacementChoice(major)
+    ? `${major} · ${PLACEMENT_LABELS[placement]}`
+    : major;
+  showToast(`Loaded ${labelText} course roadmap.`);
+}
+
 function bindEvents() {
   document.addEventListener("click", (e) => {
     const actionEl = e.target.closest("[data-action]");
@@ -887,15 +950,40 @@ function bindEvents() {
         const chosen = normalizeMajor(actionEl.dataset.major);
         if (chosen) {
           uiState.onboarding.draftMajor = chosen;
+          if (!majorUsesPlacementChoice(chosen)) {
+            uiState.onboarding.draftPlacement = getPlacementsForMajor(chosen)[0];
+          } else if (
+            !isValidMajorPlacementPair(chosen, uiState.onboarding.draftPlacement)
+          ) {
+            uiState.onboarding.draftPlacement = null;
+          }
           renderApp();
         }
         return;
       }
 
       if (action === "onboarding-next") {
-        if (!normalizeMajor(uiState.onboarding.draftMajor)) {
-          showToast("Please select your major (CS or CSE) to continue.", "warn");
+        const draftMajor = normalizeMajor(uiState.onboarding.draftMajor);
+        if (!draftMajor) {
+          showToast("Please select your degree major to continue.", "warn");
           return;
+        }
+        if (!majorUsesPlacementChoice(draftMajor)) {
+          completeOnboarding({
+            major: draftMajor,
+            placement: getPlacementsForMajor(draftMajor)[0],
+            name: uiState.onboarding.draftName,
+            targetView: "roadmap",
+          });
+          return;
+        }
+        if (
+          !isValidMajorPlacementPair(
+            draftMajor,
+            uiState.onboarding.draftPlacement,
+          )
+        ) {
+          uiState.onboarding.draftPlacement = null;
         }
         uiState.onboarding.step = 2;
         renderApp();
@@ -904,6 +992,7 @@ function bindEvents() {
 
       if (action === "onboarding-back") {
         uiState.onboarding.step = 1;
+        uiState.onboarding.isPlacementPickerOnly = false;
         renderApp();
         return;
       }
@@ -922,34 +1011,31 @@ function bindEvents() {
         const placement = normalizePlacementCombination(
           uiState.onboarding.draftPlacement,
         );
-        if (!major || !placement) {
+        if (!major || !placement || !isValidMajorPlacementPair(major, placement)) {
           showToast(
             "Please select both your major and placement combination.",
             "warn",
           );
           return;
         }
-        appState.onboardingCompleted = true;
-        appState.major = major;
-        appState.placement = placement;
-        appState.studentName = (uiState.onboarding.draftName || "").trim();
-        uiState.onboarding.active = false;
-        uiState.activeView = "roadmap";
-        uiState.selectedCourseId = null;
-        uiState.hoveredCourseId = null;
-        uiState.detailModalOpen = false;
-        saveAppState(appState);
-        renderApp();
-        window.scrollTo({ top: 0, behavior: getScrollBehavior() });
-        showToast(
-          `Loaded ${major} · ${PLACEMENT_LABELS[placement]} course roadmap.`,
-        );
+        const targetView =
+          uiState.onboarding.isPlacementPickerOnly && uiState.onboarding.returnToView
+            ? uiState.onboarding.returnToView
+            : "roadmap";
+        completeOnboarding({
+          major,
+          placement,
+          name: uiState.onboarding.draftName,
+          targetView,
+        });
         return;
       }
 
       if (action === "onboarding-cancel") {
         if (hasValidProfile(appState)) {
           uiState.onboarding.active = false;
+          uiState.onboarding.isPlacementPickerOnly = false;
+          uiState.onboarding.returnToView = null;
           renderApp();
         }
         return;
@@ -965,6 +1051,8 @@ function bindEvents() {
           draftMajor: appState.major,
           draftPlacement: appState.placement,
           draftName: appState.studentName || "",
+          isPlacementPickerOnly: false,
+          returnToView: null,
         };
         renderApp();
         window.scrollTo({ top: 0, behavior: getScrollBehavior() });
@@ -996,7 +1084,40 @@ function bindEvents() {
       if (action === "set-major") {
         const nextMajor = normalizeMajor(actionEl.dataset.major);
         if (nextMajor && nextMajor !== appState.major) {
+          rememberPlacement(appState, appState.major, appState.placement);
+
+          let nextPlacement = null;
+          if (!majorUsesPlacementChoice(nextMajor)) {
+            nextPlacement = getPlacementsForMajor(nextMajor)[0];
+          } else if (!majorUsesPlacementChoice(appState.major)) {
+            nextPlacement = getSavedPlacementForMajor(appState, nextMajor);
+            if (!nextPlacement) {
+              uiState.mobileMenuOpen = false;
+              uiState.detailModalOpen = false;
+              uiState.resetDialogOpen = false;
+              uiState.onboarding = {
+                active: true,
+                step: 2,
+                draftMajor: nextMajor,
+                draftPlacement: null,
+                draftName: appState.studentName || "",
+                isPlacementPickerOnly: true,
+                returnToView: uiState.activeView,
+              };
+              renderApp();
+              window.scrollTo({ top: 0, behavior: getScrollBehavior() });
+              return;
+            }
+          } else {
+            nextPlacement = isValidMajorPlacementPair(nextMajor, appState.placement)
+              ? appState.placement
+              : getSavedPlacementForMajor(appState, nextMajor) ||
+                getPlacementsForMajor(nextMajor)[0];
+          }
+
           appState.major = nextMajor;
+          appState.placement = nextPlacement;
+          rememberPlacement(appState, nextMajor, nextPlacement);
           uiState.selectedCourseId = null;
           uiState.hoveredCourseId = null;
           uiState.detailModalOpen = false;
@@ -1004,7 +1125,9 @@ function bindEvents() {
           saveAppState(appState);
           renderApp();
           showToast(
-            `Switched to ${nextMajor} (${PLACEMENT_LABELS[appState.placement]})`,
+            majorUsesPlacementChoice(nextMajor)
+              ? `Switched to ${nextMajor} (${PLACEMENT_LABELS[appState.placement]})`
+              : `Switched to ${nextMajor}`,
           );
         }
         return;
@@ -1014,8 +1137,13 @@ function bindEvents() {
         const nextPlacement = normalizePlacementCombination(
           actionEl.dataset.placement,
         );
-        if (nextPlacement && nextPlacement !== appState.placement) {
+        if (
+          nextPlacement &&
+          nextPlacement !== appState.placement &&
+          isValidMajorPlacementPair(appState.major, nextPlacement)
+        ) {
           appState.placement = nextPlacement;
+          rememberPlacement(appState, appState.major, nextPlacement);
           uiState.selectedCourseId = null;
           uiState.hoveredCourseId = null;
           uiState.detailModalOpen = false;
@@ -1145,6 +1273,7 @@ function bindEvents() {
         appState.placement = nextState.placement;
         appState.theme = nextState.theme;
         appState.studentName = nextState.studentName;
+        appState.lastPlacements = nextState.lastPlacements || {};
         appState.configs = nextState.configs;
 
         saveAppState(appState);
@@ -1160,6 +1289,8 @@ function bindEvents() {
           draftMajor: appState.major,
           draftPlacement: appState.placement,
           draftName: appState.studentName || "",
+          isPlacementPickerOnly: false,
+          returnToView: null,
         };
 
         renderApp();
@@ -1390,7 +1521,7 @@ function bindEvents() {
         renderApp();
         restoreFocusAfterModal();
         showToast(
-          `Cleared progress for ${appState.major} · ${PLACEMENT_LABELS[appState.placement]}.`,
+          `Cleared progress for ${majorUsesPlacementChoice(appState.major) ? `${appState.major} · ${PLACEMENT_LABELS[appState.placement]}` : appState.major}.`,
         );
         return;
       }
@@ -1522,8 +1653,13 @@ function bindEvents() {
 
     if (action === "select-placement-dropdown") {
       const nextPlacement = normalizePlacementCombination(target.value);
-      if (nextPlacement && nextPlacement !== appState.placement) {
+      if (
+        nextPlacement &&
+        nextPlacement !== appState.placement &&
+        isValidMajorPlacementPair(appState.major, nextPlacement)
+      ) {
         appState.placement = nextPlacement;
+        rememberPlacement(appState, appState.major, nextPlacement);
         uiState.selectedCourseId = null;
         uiState.hoveredCourseId = null;
         uiState.detailModalOpen = false;
@@ -1785,3 +1921,9 @@ function bindEvents() {
 
 bindEvents();
 renderApp();
+
+const migrationNotice = consumePendingMigrationNotice();
+if (migrationNotice) {
+  saveAppState(appState);
+  showToast(migrationNotice, "warn");
+}

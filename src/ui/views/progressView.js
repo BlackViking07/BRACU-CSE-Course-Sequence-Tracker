@@ -1,3 +1,4 @@
+import { majorUsesPlacementChoice } from "../../data/constants.js";
 import { icon } from "../icons.js";
 import { computeProgressAnalytics } from "../analyticsHelpers.js";
 
@@ -202,6 +203,12 @@ export function renderProgressView({
   progressUi = { nextFilter: "all", chainFilter: "all" },
 }) {
   const analytics = computeProgressAnalytics(sequence, configState);
+  const hasPrereqEdges = Boolean(
+    sequence.hasPrerequisites ??
+      Object.values(sequence.courseMap || {}).some(
+        (c) => (c.hp && c.hp.length > 0) || (c.sp && c.sp.length > 0),
+      ),
+  );
   const {
     overall,
     categories,
@@ -229,7 +236,11 @@ export function renderProgressView({
           </div>
         </div>
         <div class="mt-3 pt-2.5 border-t border-white/15 font-mono text-[13px] text-slate-300">
-          ${escapeHtml(sequence.major)} · ${escapeHtml(sequence.label)}
+          ${
+            majorUsesPlacementChoice(sequence.major)
+              ? `${escapeHtml(sequence.major)} · ${escapeHtml(sequence.label)}`
+              : `${escapeHtml(sequence.major)} · ${escapeHtml(sequence.totalSemesters)} Semesters`
+          }
         </div>
       </div>
 
@@ -259,7 +270,11 @@ export function renderProgressView({
           </div>
         </div>
         <div class="mt-3 pt-2.5 border-t border-[#E2E8F0] dark:border-[#334155] text-[13px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
-          ${whatCanTakeNext.length} ready now · ${prereqChains.totalBlockedCount} blocked by HP
+          ${
+            hasPrereqEdges
+              ? `${whatCanTakeNext.length} ready now · ${prereqChains.totalBlockedCount} blocked by HP`
+              : `${whatCanTakeNext.length} available to take`
+          }
         </div>
       </div>
 
@@ -483,8 +498,11 @@ export function renderProgressView({
     })
     .join("");
 
-  const blockerChainsListHtml =
-    prereqChains.chains.length === 0
+  const blockerChainsListHtml = !hasPrereqEdges
+    ? `<div class="p-6 text-center text-sm text-[#64748B] dark:text-[#94A3B8]">
+         The BSEEE V3 sheet does not list prerequisites, so none are enforced for EEE.
+       </div>`
+    : prereqChains.chains.length === 0
       ? `<div class="p-6 text-center text-sm text-[#64748B] dark:text-[#94A3B8]">
            No remaining hard-prerequisite blockers. Every incomplete course in your sequence is directly eligible.
          </div>`
@@ -622,8 +640,9 @@ export function renderProgressView({
     })
     .join("");
 
-  const softWarnHtml =
-    softAdvisories.length === 0
+  const softWarnHtml = !hasPrereqEdges
+    ? `<p class="text-[15px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed">The BSEEE V3 sheet does not list prerequisites, so no soft advisories apply.</p>`
+    : softAdvisories.length === 0
       ? `<p class="text-[15px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed">No pending soft prerequisite advisories in your remaining courses.</p>`
       : `<div class="space-y-3">
           ${softAdvisories
@@ -652,7 +671,11 @@ export function renderProgressView({
             Academic Progress &amp; Analytics
           </h1>
           <p class="text-[15px] sm:text-base text-[#334155] dark:text-[#94A3B8] mt-1 leading-relaxed">
-            ${escapeHtml(sequence.programTitle)} · Placement <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">${escapeHtml(sequence.label)}</span>
+            ${escapeHtml(sequence.programTitle)}${
+              majorUsesPlacementChoice(sequence.major)
+                ? ` · Placement <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">${escapeHtml(sequence.label)}</span>`
+                : ` · ${escapeHtml(sequence.totalSemesters)} Semesters`
+            }
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
@@ -694,7 +717,11 @@ export function renderProgressView({
               </span>
             </div>
             <p class="text-xs sm:text-[13px] text-[#64748B] dark:text-[#94A3B8]">
-              All incomplete curriculum courses whose hard prerequisites are already completed or waived.
+              ${
+                hasPrereqEdges
+                  ? "All incomplete curriculum courses whose hard prerequisites are already completed or waived."
+                  : "All incomplete courses from the BSEEE V3 sequence."
+              }
             </p>
             <div class="flex flex-wrap items-center gap-1.5">
               ${nextFilterButtonsHtml}
@@ -718,11 +745,19 @@ export function renderProgressView({
               </span>
             </div>
             <p class="text-xs sm:text-[13px] text-[#64748B] dark:text-[#94A3B8]">
-              Incomplete prerequisites holding back downstream courses. Start with ready-now root blockers to unlock chains.
+              ${
+                hasPrereqEdges
+                  ? "Incomplete prerequisites holding back downstream courses. Start with ready-now root blockers to unlock chains."
+                  : "The BSEEE V3 sheet does not list prerequisites, so none are enforced for EEE."
+              }
             </p>
-            <div class="flex flex-wrap items-center gap-1.5">
-              ${chainFilterButtonsHtml}
-            </div>
+            ${
+              hasPrereqEdges
+                ? `<div class="flex flex-wrap items-center gap-1.5">
+                     ${chainFilterButtonsHtml}
+                   </div>`
+                : ""
+            }
           </div>
           ${blockerChainsListHtml}
         </div>
@@ -775,12 +810,18 @@ export function renderProgressView({
             </h2>
           </div>
           <p class="text-[15px] sm:text-base text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
-            Completion percentages use verified course counts from the BRACU ${escapeHtml(sequence.major)} curriculum (${escapeHtml(sequence.label)}), and credit figures sum strictly verified numeric credits only.
+            Completion percentages use verified course counts from the BRACU ${escapeHtml(sequence.major)} curriculum${majorUsesPlacementChoice(sequence.major) ? ` (${escapeHtml(sequence.label)})` : ""}, and credit figures sum strictly verified numeric credits only.
           </p>
           <ul class="text-sm text-[#334155] dark:text-[#94A3B8] space-y-2 list-disc pl-5 leading-relaxed">
-            <li><span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">CSE400</span> carries 4 verified credits; <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">MAT092</span> &amp; <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">ENG091</span> carry 0 verified non-credit hours when present.</li>
-            <li><span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">Pre-Thesis I</span> &amp; <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">Pre-Thesis II</span> are non-course milestones with no credit hours.</li>
-            <li>Courses without verified official credit values are explicitly counted as unverified rather than estimated.</li>
+            ${
+              sequence.major === "EEE"
+                ? `<li>This curriculum follows the official <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">BSEEE V3</span> program flow across 12 semesters (46 course nodes), with Semester <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">3 (RS)</span> as the Residential Semester.</li>
+                   <li>The BSEEE V3 sheet does not print numeric course credits, full course titles, or prerequisites; all 46 EEE nodes carry unverified credits and zero enforced prerequisites until verified official data is provided.</li>
+                   <li>Paired theory + lab boxes (e.g. <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">EEE 101 + EEE 101L</span>), split Semester 8 cells (<span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">EEE 382</span>, <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">EEE 383</span>), 4 GED slots, 4 Program Electives, and <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">EEE 499P/D/C</span> are tracked verbatim as printed.</li>`
+                : `<li><span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">CSE400</span> carries 4 verified credits; <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">MAT092</span> &amp; <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">ENG091</span> carry 0 verified non-credit hours when present.</li>
+                   <li><span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">Pre-Thesis I</span> &amp; <span class="font-mono font-medium text-[#172B4D] dark:text-[#F1F5F9]">Pre-Thesis II</span> are non-course milestones with no credit hours.</li>
+                   <li>Courses without verified official credit values are explicitly counted as unverified rather than estimated.</li>`
+            }
           </ul>
         </div>
       </section>
