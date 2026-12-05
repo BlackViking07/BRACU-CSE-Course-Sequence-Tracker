@@ -44,11 +44,12 @@ An interactive academic planning tool that helps BRAC University Computer Scienc
 .
 ├── index.html                  # App entry point, metadata, modal/toast containers
 ├── package.json                # npm scripts and dependencies
+├── package-lock.json           # Locked npm dependency tree
 ├── vercel.json                 # Vercel Vite build and dist output configuration
 ├── vite.config.js              # Vite configuration (base "/", port 3000)
 ├── public/
-│   ├── favicon.svg             # Application icon
-│   └── assets/aistudio/        # Reference curriculum HTML snapshots used for parity checks
+│   └── favicon.svg             # Application icon
+├── reference/                  # Reference curriculum snapshots used for parity checks
 ├── scripts/
 │   └── validate-data.mjs       # Validates all 13 curriculum configurations and parity checks
 ├── src/

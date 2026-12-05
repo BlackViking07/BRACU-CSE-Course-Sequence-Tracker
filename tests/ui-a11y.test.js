@@ -39,6 +39,38 @@ test("index.html works offline with zero external font CDN dependencies and comp
   assert.ok(faviconSvg.includes("<svg"));
 });
 
+test("index.html footer keeps single static <footer> with accessible structure, touch targets, and offline compliance", () => {
+  const html = readWorkspaceFile("index.html");
+
+  const footerOpenTags = html.match(/<footer\b/gi) || [];
+  const footerCloseTags = html.match(/<\/footer>/gi) || [];
+  assert.equal(footerOpenTags.length, 1);
+  assert.equal(footerCloseTags.length, 1);
+
+  const mainEndIdx = html.indexOf("</main>");
+  const footerStartIdx = html.indexOf("<footer");
+  assert.ok(mainEndIdx !== -1 && footerStartIdx > mainEndIdx);
+
+  const footerHtml = html.slice(footerStartIdx, html.indexOf("</footer>") + "</footer>".length);
+  assert.match(footerHtml, /max-w-\[1440px\] mx-auto px-4 sm:px-6/);
+  assert.match(footerHtml, /<h2[^>]*>\s*Programs\s*<\/h2>/);
+  assert.match(footerHtml, /<h2[^>]*>\s*Your data\s*<\/h2>/);
+  assert.match(footerHtml, /<ul[^>]*>[\s\S]*CS[\s\S]*CSE[\s\S]*EEE[\s\S]*<\/ul>/);
+  assert.match(footerHtml, /Unofficial student tool\./);
+  assert.match(footerHtml, /id="footerYear">2026<\/span>\s*BRACU Course Sequence Tracker/);
+  assert.equal(/Built by/i.test(footerHtml), false);
+  assert.match(html, /new Date\(\)\.getFullYear\(\)/);
+  assert.match(
+    footerHtml,
+    /href="https:\/\/github\.com\/BlackViking07\/BRACU-CSE-Course-Sequence-Tracker"/,
+  );
+  assert.match(footerHtml, /target="_blank"/);
+  assert.match(footerHtml, /rel="noopener noreferrer"/);
+  assert.match(footerHtml, /min-h-\[44px\]/);
+  assert.match(footerHtml, /\(opens in a new tab\)/);
+  assert.equal(footerHtml.includes("slate-500"), false);
+});
+
 test("main.css enforces offline font stacks, visible focus rings, pinch-zoom touch-action, and prefers-reduced-motion", () => {
   const css = readWorkspaceFile("src/styles/main.css");
 

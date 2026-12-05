@@ -2,7 +2,7 @@ import { PLACEMENT_COMBINATIONS, PLACEMENT_LABELS } from "./constants.js";
 
 /**
  * CSE Program Hard (hp) and Soft (sp) prerequisites.
- * Matches /public/assets/aistudio/bracu_cse_course_sequence_explorer_c3e92a5d.html.
+ * Matches /reference/bracu_cse_course_sequence_explorer_c3e92a5d.html.
  */
 export const CSE_PREREQUISITES = Object.freeze({
   hp: Object.freeze({
@@ -98,7 +98,7 @@ export const CSE_PROGRAM_META = Object.freeze({
 
 /**
  * All 6 CSE semester-wise placement sequences matching
- * /public/assets/aistudio/bracu_cse_course_sequence_explorer_c3e92a5d.html.
+ * /reference/bracu_cse_course_sequence_explorer_c3e92a5d.html.
  */
 export const CSE_PLACEMENT_SEQUENCES = Object.freeze({
   [PLACEMENT_COMBINATIONS.ENG091_MAT092]: {

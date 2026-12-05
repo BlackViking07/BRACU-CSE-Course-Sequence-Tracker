@@ -85,7 +85,7 @@ export const CS_PROGRAM_META = Object.freeze({
 
 /**
  * All 6 CS semester-wise placement sequences matching
- * /public/assets/aistudio/bracu_cs_course_sequence_explorer_2719b5d5.html.
+ * /reference/bracu_cs_course_sequence_explorer_2719b5d5.html.
  */
 export const CS_PLACEMENT_SEQUENCES = Object.freeze({
   [PLACEMENT_COMBINATIONS.ENG091_MAT092]: {

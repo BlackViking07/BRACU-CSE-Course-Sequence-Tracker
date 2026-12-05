@@ -138,11 +138,11 @@ function main() {
 
   // Verify 100% parity with reference HTML files for CS and CSE (EEE has no legacy HTML reference)
   const csRef = extractReferenceSequences(
-    "public/assets/aistudio/bracu_cs_course_sequence_explorer_2719b5d5.html",
+    "reference/bracu_cs_course_sequence_explorer_2719b5d5.html",
     "CS_SEQUENCES",
   );
   const cseRef = extractReferenceSequences(
-    "public/assets/aistudio/bracu_cse_course_sequence_explorer_c3e92a5d.html",
+    "reference/bracu_cse_course_sequence_explorer_c3e92a5d.html",
     "CSE_SEQUENCES",
   );
 

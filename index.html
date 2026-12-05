@@ -75,13 +75,70 @@
 
     <main id="mainViewport" tabindex="-1" class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 focus:outline-none"></main>
 
-    <footer class="border-t border-[#E2E8F0] dark:border-[#334155] bg-white dark:bg-[#111C2E] mt-8">
-      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[13px] sm:text-sm text-[#64748B] dark:text-[#94A3B8]">
-        <span class="inline-flex items-center gap-2">
-          <span class="w-1.5 h-3.5 rounded-[2px] bg-[#2563EB] dark:bg-[#60A5FA] shrink-0" aria-hidden="true"></span>
-          <span><strong class="font-semibold text-[#172B4D] dark:text-[#F1F5F9]">BRACU CS, CSE &amp; EEE</strong> Course Sequence Tracker · Academic Planning Workspace</span>
-        </span>
-        <span>Progress and custom GenEd or Elective codes save automatically in your browser.</span>
+    <footer class="border-t border-[#E2E8F0] dark:border-[#334155] bg-white dark:bg-[#111C2E] mt-10">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-8">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8">
+          <div class="md:col-span-5">
+            <div class="inline-flex items-center gap-2.5">
+              <span class="w-1.5 h-4 rounded-[2px] bg-[#2563EB] dark:bg-[#60A5FA] shrink-0" aria-hidden="true"></span>
+              <span class="font-semibold text-[15px] text-[#172B4D] dark:text-[#F1F5F9]">BRACU Course Sequence Tracker</span>
+            </div>
+            <p class="mt-2.5 text-sm leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
+              Plan semesters, trace hard and soft prerequisites, and track your degree progress in one place.
+            </p>
+          </div>
+
+          <div class="md:col-span-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              Programs
+            </h2>
+            <ul class="mt-2.5 flex flex-wrap items-center gap-2" aria-label="Supported programs">
+              <li class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border border-[#E2E8F0] bg-[#F8FAFC] text-[#172B4D] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F1F5F9]">
+                CS
+              </li>
+              <li class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border border-[#E2E8F0] bg-[#F8FAFC] text-[#172B4D] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F1F5F9]">
+                CSE
+              </li>
+              <li class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border border-[#E2E8F0] bg-[#F8FAFC] text-[#172B4D] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F1F5F9]">
+                EEE
+              </li>
+            </ul>
+          </div>
+
+          <div class="md:col-span-4">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              Your data
+            </h2>
+            <p class="mt-2.5 text-sm leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
+              No account needed. Progress and custom GenEd or Elective codes are saved in this browser. Use Export in Settings to back up or move to another device.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs sm:text-[13px] leading-relaxed text-[#475569] dark:border-[#334155] dark:bg-[#0E1728] dark:text-[#94A3B8]">
+          <strong class="font-semibold text-[#172B4D] dark:text-[#F1F5F9]">Unofficial student tool.</strong>
+          Not affiliated with BRAC University. Always confirm your course plan with your academic advisor and the official program outline.
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-[#E2E8F0] dark:border-[#334155] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs sm:text-[13px] text-[#64748B] dark:text-[#94A3B8]">
+          <p>&copy; <span id="footerYear">2026</span> BRACU Course Sequence Tracker</p>
+          <a
+            href="https://github.com/BlackViking07/BRACU-CSE-Course-Sequence-Tracker"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 min-h-[44px] px-2.5 rounded-lg font-medium text-[#2563EB] hover:text-[#1D4ED8] hover:bg-[#EEF2FF] dark:text-[#60A5FA] dark:hover:text-[#93C5FD] dark:hover:bg-[#1E293B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] dark:focus-visible:outline-[#60A5FA]"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+              />
+            </svg>
+            <span>GitHub</span>
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+        </div>
       </div>
     </footer>
 
@@ -108,6 +165,12 @@
       class="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col-reverse items-center gap-2 w-[92vw] max-w-md pointer-events-none"
     ></div>
 
+    <script>
+      (function () {
+        var yearEl = document.getElementById("footerYear");
+        if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+      })();
+    </script>
     <script type="module" src="/src/ui/app.js"></script>
   </body>
 </html>
