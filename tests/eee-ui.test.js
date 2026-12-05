@@ -253,3 +253,113 @@ test("EEE BSEEE V3 tracks all 46 courses with 0% initial completion and transpar
   assert.equal(matchesSearchQuery(sequence.courseMap.PHY111, "PHY111IL", configState), true);
 });
 
+test("computeSequenceMetrics returns accurate totalNodes and completedNodes including milestones for Dashboard", () => {
+  const appState = createInitialAppState();
+
+  const csSeq = getCourseSequence("CS", "ENG101_MAT110");
+  const csCfg = getConfigState(appState, "CS", "ENG101_MAT110");
+  const csMetricsBefore = computeSequenceMetrics(csSeq, csCfg);
+  assert.equal(csMetricsBefore.totalNodes, 44);
+  assert.equal(csMetricsBefore.completedNodes, 0);
+
+  // Marking a milestone done increments completedNodes without inflating core completedCount
+  csCfg.done.PRE_THESIS_1 = true;
+  const csMetricsAfterMilestone = computeSequenceMetrics(csSeq, csCfg);
+  assert.equal(csMetricsAfterMilestone.completedCount, 0);
+  assert.equal(csMetricsAfterMilestone.completedNodes, 1);
+
+  const cseSeq = getCourseSequence("CSE", "ENG101_MAT110");
+  const cseCfg = getConfigState(appState, "CSE", "ENG101_MAT110");
+  const cseMetrics = computeSequenceMetrics(cseSeq, cseCfg);
+  assert.equal(cseMetrics.totalNodes, 49);
+  assert.equal(cseMetrics.completedNodes, 0);
+
+  const eeeSeq = getCourseSequence("EEE", "STANDARD");
+  const eeeCfg = getConfigState(appState, "EEE", "STANDARD");
+  const eeeMetrics = computeSequenceMetrics(eeeSeq, eeeCfg);
+  assert.equal(eeeMetrics.totalNodes, 46);
+  assert.equal(eeeMetrics.completedNodes, 0);
+});
+
+test("renderDashboardView preserves reference layout/classes/labels for CS and CSE and adapts only major switcher + hidden placement for EEE", () => {
+  const appState = createInitialAppState();
+  appState.onboardingCompleted = true;
+
+  for (const [major, placement, expectedNodes] of [
+    ["CS", "ENG101_MAT110", 44],
+    ["CSE", "ENG101_MAT110", 49],
+    ["EEE", "STANDARD", 46],
+  ]) {
+    appState.major = major;
+    appState.placement = placement;
+    const sequence = getCourseSequence(major, placement);
+    const configState = getConfigState(appState, major, placement);
+    const html = renderDashboardView({ appState, sequence, configState });
+
+    assert.equal(html.includes("undefined"), false, `${major} dashboard must not contain undefined`);
+    assert.match(html, new RegExp(`0 of ${expectedNodes} sequence nodes incl\\. milestones`));
+    assert.match(html, /bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6/);
+    assert.match(html, /grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4/);
+    assert.match(html, /grid grid-cols-1 lg:grid-cols-3 gap-6/);
+    assert.match(html, /Open Course Sequence/);
+    assert.match(html, /Detailed Progress/);
+
+    if (major === "EEE") {
+      assert.equal(html.includes("Placement Combination (ENG + MAT)"), false);
+      assert.equal(html.includes('data-action="set-placement"'), false);
+      assert.match(html, /grid-cols-1  gap-5/);
+    } else {
+      assert.match(html, /Department of Computer Science &amp; Engineering/);
+      assert.match(html, /Placement Combination \(ENG \+ MAT\)/);
+      assert.match(html, /Unlocked &amp; Ready/);
+      assert.match(html, /Hard prerequisites satisfied/);
+      assert.match(html, /Courses with all HP requirements met/);
+      assert.match(html, /grid-cols-1 lg:grid-cols-2 gap-5/);
+      assert.match(html, /data-action="set-placement" data-placement="ENG101_MAT110"/);
+    }
+  }
+});
+
+test("renderRoadmapView renders stacked two-section program header strip with accessible major segmented control and non-clipping responsive layout", () => {
+  const appState = createInitialAppState();
+  appState.onboardingCompleted = true;
+
+  for (const [major, placement] of [
+    ["CS", "ENG091_MAT110"],
+    ["CSE", "ENG101_MAT110"],
+    ["EEE", "STANDARD"],
+  ]) {
+    appState.major = major;
+    appState.placement = placement;
+    const sequence = getCourseSequence(major, placement);
+    const configState = getConfigState(appState, major, placement);
+    const html = renderRoadmapView({
+      appState,
+      sequence,
+      configState,
+      uiState: {
+        selectedCourseId: null,
+        hoveredCourseId: null,
+        searchQuery: "",
+        stateFilter: "all",
+        showAllLines: false,
+        showAllRecommended: false,
+        roadmapZoom: 1,
+      },
+    });
+
+    assert.match(html, /aria-label="Academic Progress Summary"[^>]*class="[^"]*rounded-2xl[^"]*flex flex-col"/);
+    assert.match(html, /role="group" aria-label="Degree Program"/);
+    assert.match(html, new RegExp(`data-action="set-major" data-major="${major}"[\\s\\S]*?aria-pressed="true"`));
+    assert.match(html, /min-h-\[44px\] min-w-\[56px\]/);
+    assert.match(html, /data-action="open-reset-dialog"/);
+    assert.match(html, /w-24 h-2/);
+
+    if (major === "EEE") {
+      assert.equal(html.includes("roadmapPlacementSelect"), false);
+    } else {
+      assert.match(html, /id="roadmapPlacementSelect"/);
+    }
+  }
+});
+

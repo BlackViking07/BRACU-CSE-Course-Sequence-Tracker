@@ -322,6 +322,10 @@ export function toggleCourseCompletion(
  */
 export function computeSequenceMetrics(sequence, configState) {
   const allCourses = sequence.semesters.flatMap((s) => s.courses);
+  const totalNodes = allCourses.length;
+  const completedNodes = allCourses.filter((c) =>
+    isCourseDone(c.id, configState),
+  ).length;
   const coreTrackable = allCourses.filter(
     (c) => !c.isOptionalDeferred && !c.isMilestone,
   );
@@ -406,6 +410,8 @@ export function computeSequenceMetrics(sequence, configState) {
     totalTrackable: coreTrackable.length,
     completedCount: completedCore.length,
     remainingCount: remainingCore.length,
+    totalNodes,
+    completedNodes,
     recommendedNext,
     readyNow: readyNodes,
     lockedCount,

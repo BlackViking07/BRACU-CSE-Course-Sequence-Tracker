@@ -483,6 +483,104 @@ export function renderCourseDetailsPanel({
   `;
 }
 
+export function renderProgramHeaderStrip({
+  appState,
+  sequence,
+  metrics,
+  creditSummary,
+}) {
+  const usesPlacement = majorUsesPlacementChoice(appState.major);
+  const placementOptions = usesPlacement
+    ? getPlacementsForMajor(appState.major)
+        .map(
+          (p) =>
+            `<option value="${p}" ${p === appState.placement ? "selected" : ""}>${escapeHtml(PLACEMENT_LABELS[p])}</option>`,
+        )
+        .join("")
+    : "";
+
+  return `
+    <section aria-label="Academic Progress Summary" class="bg-white dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#334155] rounded-2xl shadow-[var(--shadow-card)] overflow-hidden flex flex-col">
+      <!-- Top Program Banner -->
+      <div class="px-5 py-5 sm:px-6 flex items-center justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#334155]" title="${escapeHtml(creditSummary.subNote)}">
+        <div class="flex-1 min-w-0">
+          <div class="font-heading text-[17px] leading-snug font-semibold text-[#172B4D] dark:text-[#F1F5F9]">
+            ${escapeHtml(sequence.programTitle)}
+          </div>
+          <div class="font-mono text-xs sm:text-[13px] text-[#64748B] dark:text-[#94A3B8] mt-1 flex flex-wrap items-center gap-1.5">
+            <span>Total</span>
+            <span aria-hidden="true">·</span>
+            <span class="font-bold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">${metrics.totalTrackable} Courses</span>
+          </div>
+        </div>
+        <span class="w-1.5 h-7 rounded-full bg-[#4F46E5] dark:bg-[#818CF8] shrink-0" aria-hidden="true"></span>
+      </div>
+
+      <!-- Bottom Controls & Stats Row -->
+      <div class="min-w-0 px-4 sm:px-5 py-4 flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-3.5 lg:gap-4">
+        <div class="flex flex-wrap items-center gap-3 min-w-0">
+          <div role="group" aria-label="Degree Program"
+            class="inline-flex items-center rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F5F7FB] dark:bg-[#1E293B]/65 p-1">
+            ${MAJOR_LIST.map((m) => {
+              const active = m === appState.major;
+              return `<button type="button" data-action="set-major" data-major="${m}"
+                aria-pressed="${active ? "true" : "false"}"
+                class="min-h-[44px] min-w-[56px] px-3.5 py-2 text-sm rounded-md transition-all whitespace-nowrap cursor-pointer inline-flex items-center justify-center ${
+                  active
+                    ? "bg-[#2563EB] text-white font-semibold shadow-sm"
+                    : "bg-transparent text-[#475569] hover:text-[#172B4D] hover:bg-white/70 dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] dark:hover:bg-[#334155]/45 font-medium"
+                }">${m}</button>`;
+            }).join("")}
+          </div>
+
+          ${
+            usesPlacement
+              ? `<label class="sr-only" for="roadmapPlacementSelect">Placement Combination</label>
+                 <select id="roadmapPlacementSelect" data-action="select-placement-dropdown"
+                   class="ui-input min-h-[44px] px-3 py-2 text-sm font-mono font-medium rounded-lg cursor-pointer max-w-full">
+                   ${placementOptions}
+                 </select>`
+              : ""
+          }
+        </div>
+
+        <div class="w-full lg:w-auto lg:ml-auto flex flex-wrap items-center justify-between sm:justify-start lg:justify-end gap-x-4 gap-y-2.5 lg:gap-3.5 xl:gap-6 text-[13px] sm:text-sm min-w-0">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 lg:gap-3.5 xl:gap-6">
+            <div class="flex items-center gap-1.5 whitespace-nowrap">
+              <span class="font-medium text-[#64748B] dark:text-[#94A3B8]">Completed</span>
+              <span class="font-mono font-bold tabular-nums text-[#15803D] dark:text-[#34D399]">${metrics.completedCount}</span>
+            </div>
+            <div class="flex items-center gap-1.5 whitespace-nowrap">
+              <span class="font-medium text-[#64748B] dark:text-[#94A3B8]">Remaining</span>
+              <span class="font-mono font-bold tabular-nums text-[#172B4D] dark:text-[#F1F5F9]">${metrics.remainingCount}</span>
+            </div>
+            <div class="flex items-center gap-1.5 whitespace-nowrap">
+              <span class="font-medium text-[#64748B] dark:text-[#94A3B8]">Available</span>
+              <span class="font-mono font-bold tabular-nums text-[#4F46E5] dark:text-[#818CF8]">${metrics.recommendedNext.length}</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3.5 xl:gap-6 shrink-0">
+            <div class="flex items-center gap-2.5">
+              <div class="w-24 h-2 bg-[#E2E8F0] dark:bg-[#1E293B] rounded-full overflow-hidden">
+                <div class="h-full ${metrics.pct === 100 ? "bg-[#16A34A] dark:bg-[#22C55E]" : "bg-[#2563EB] dark:bg-[#60A5FA]"} transition-all duration-300 rounded-full" style="width: ${metrics.pct}%"></div>
+              </div>
+              <span class="font-mono font-bold tabular-nums text-[#172B4D] dark:text-[#F1F5F9]">${metrics.pct}%</span>
+            </div>
+
+            <button type="button" data-action="open-reset-dialog"
+              title="Reset completion progress for current track"
+              class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg border border-rose-500/40 bg-rose-500/[0.06] text-rose-600 hover:bg-rose-500/[0.12] dark:border-rose-400/40 dark:bg-rose-500/[0.08] dark:text-rose-400 dark:hover:bg-rose-500/[0.16] transition-colors cursor-pointer whitespace-nowrap">
+              ${icon("rotateCcw", "w-4 h-4")}
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 export function renderRoadmapView({
   appState,
   sequence,
@@ -514,88 +612,12 @@ export function renderRoadmapView({
     : null;
 
   // 1. Compact Academic Progress Summary Strip
-  const usesPlacement = majorUsesPlacementChoice(appState.major);
-  const placementOptions = usesPlacement
-    ? getPlacementsForMajor(appState.major)
-        .map(
-          (p) =>
-            `<option value="${p}" ${p === appState.placement ? "selected" : ""}>${escapeHtml(PLACEMENT_LABELS[p])}</option>`,
-        )
-        .join("")
-    : "";
-
-  const progressStripHtml = `
-    <section aria-label="Academic Progress Summary" class="ui-surface overflow-hidden flex flex-col xl:flex-row">
-      <!-- Modern Blue & Indigo Program Identity Block -->
-      <div class="bg-gradient-to-br from-[#172B4D] via-[#1E3A8A] to-[#312E81] text-white px-4 sm:px-5 py-3.5 xl:min-w-[360px] flex flex-wrap items-center justify-between gap-3 border-b xl:border-b-0 xl:border-r border-[#E2E8F0] dark:border-[#334155] dark:from-[#1E293B] dark:via-[#1E293B] dark:to-[#1E293B]" title="${escapeHtml(creditSummary.subNote)}">
-        <div class="min-w-0">
-          <div class="font-heading text-sm font-semibold text-white truncate">
-            ${escapeHtml(sequence.programTitle)}
-          </div>
-          <div class="font-mono text-xs text-blue-100/90 dark:text-[#94A3B8] mt-0.5 flex flex-wrap items-center gap-1.5">
-            <span>Total</span>
-            <span class="text-blue-200/60 dark:text-[#64748B]" aria-hidden="true">·</span>
-            <span class="font-semibold tabular-nums text-[#93C5FD] dark:text-[#60A5FA]">${metrics.totalTrackable} Courses</span>
-          </div>
-        </div>
-        <span class="w-1.5 h-6 rounded-full bg-[#60A5FA] dark:bg-[#818CF8] hidden sm:block shrink-0" aria-hidden="true"></span>
-      </div>
-
-      <!-- Controls & Live Completion Metrics -->
-      <div class="flex-1 px-4 sm:px-5 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="inline-flex rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F5F7FB] dark:bg-[#1E293B] p-0.5">
-            ${MAJOR_LIST.map((m) => {
-              const active = m === appState.major;
-              return `<button type="button" data-action="set-major" data-major="${m}"
-                class="min-h-[44px] px-4 py-2 text-sm font-medium rounded-md transition-all whitespace-nowrap cursor-pointer ${
-                  active
-                    ? "bg-[#2563EB] text-white shadow-sm font-semibold"
-                    : "bg-transparent text-[#475569] hover:text-[#172B4D] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]"
-                }">${m}</button>`;
-            }).join("")}
-          </div>
-
-          ${
-            usesPlacement
-              ? `<label class="sr-only" for="roadmapPlacementSelect">Placement Combination</label>
-                 <select id="roadmapPlacementSelect" data-action="select-placement-dropdown"
-                   class="ui-input min-h-[44px] px-3 py-2 text-sm font-mono font-medium rounded-lg cursor-pointer max-w-full">
-                   ${placementOptions}
-                 </select>`
-              : ""
-          }
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3.5 sm:gap-5 text-[13px] sm:text-sm">
-          <div class="flex items-center gap-1.5">
-            <span class="font-medium text-[#64748B] dark:text-[#94A3B8]">Completed</span>
-            <span class="font-mono font-semibold tabular-nums text-[#15803D] dark:text-[#4ADE80]">${metrics.completedCount}</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <span class="font-medium text-[#64748B] dark:text-[#94A3B8]">Remaining</span>
-            <span class="font-mono font-semibold tabular-nums text-[#172B4D] dark:text-[#F1F5F9]">${metrics.remainingCount}</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <span class="font-medium text-[#64748B] dark:text-[#94A3B8]">Available</span>
-            <span class="font-mono font-semibold tabular-nums text-[#4F46E5] dark:text-[#818CF8]">${metrics.recommendedNext.length}</span>
-          </div>
-          <div class="flex items-center gap-2 min-w-[130px]">
-            <div class="flex-1 h-2 bg-[#E2E8F0] dark:bg-[#1E293B] rounded-full overflow-hidden">
-              <div class="h-full ${metrics.pct === 100 ? "bg-[#16A34A] dark:bg-[#22C55E]" : "bg-[#2563EB] dark:bg-[#60A5FA]"} transition-all duration-300 rounded-full" style="width: ${metrics.pct}%"></div>
-            </div>
-            <span class="font-mono font-semibold tabular-nums text-[#172B4D] dark:text-[#F1F5F9]">${metrics.pct}%</span>
-          </div>
-          <button type="button" data-action="open-reset-dialog"
-            title="Reset completion progress for current track"
-            class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium rounded-lg border border-[#DC2626]/30 dark:border-[#F87171]/35 bg-white dark:bg-transparent text-[#DC2626] dark:text-[#FCA5A5] hover:bg-[#DC2626]/8 dark:hover:bg-[#DC2626]/15 transition-colors cursor-pointer">
-            ${icon("rotateCcw", "w-3.5 h-3.5")}
-            <span>Reset</span>
-          </button>
-        </div>
-      </div>
-    </section>
-  `;
+  const progressStripHtml = renderProgramHeaderStrip({
+    appState,
+    sequence,
+    metrics,
+    creditSummary,
+  });
 
   // 2. Recommended Next Courses (compact strip above roadmap)
   const recList = metrics.recommendedNext;
